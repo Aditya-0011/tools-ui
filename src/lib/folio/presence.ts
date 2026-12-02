@@ -6,7 +6,8 @@ type PeerState = { noteId: number | null; editing: boolean };
 type Message =
   | { type: "hello"; tab: string; editor: string }
   | { type: "state"; tab: string; editor: string; state: PeerState }
-  | { type: "bye"; tab: string };
+  | { type: "bye"; tab: string }
+  | { type: "vault-lock"; tab: string; user: number };
 
 const TAB_ID = uuidv7();
 const channel =
@@ -17,6 +18,7 @@ const channel =
 let self: PeerState = { noteId: null, editing: false };
 let peers = new Map<string, PeerState>();
 const listeners = new Set<() => void>();
+const vaultLockListeners = new Set<(userId: number) => void>();
 
 function emit() {
   for (const listener of listeners) listener();
@@ -48,6 +50,10 @@ if (channel) {
     if (!message || message.tab === TAB_ID) return;
     if (message.type === "bye") {
       setPeer(message.tab, null);
+      return;
+    }
+    if (message.type === "vault-lock") {
+      for (const listener of vaultLockListeners) listener(message.user);
       return;
     }
     if (message.editor === getEditorId()) regenerateEditorId();
@@ -96,4 +102,15 @@ export function presenceFor(
     result = "open";
   }
   return result;
+}
+
+export function broadcastVaultLock(userId: number) {
+  post({ type: "vault-lock", tab: TAB_ID, user: userId });
+}
+
+export function onVaultLockBroadcast(listener: (userId: number) => void) {
+  vaultLockListeners.add(listener);
+  return () => {
+    vaultLockListeners.delete(listener);
+  };
 }

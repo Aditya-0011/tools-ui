@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 import {
   Breadcrumb,
+  BreadcrumbEllipsis,
   BreadcrumbItem,
   BreadcrumbLink,
   BreadcrumbList,
@@ -14,8 +15,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 
-const pageClass = "truncate font-medium text-neutral-100";
-const linkClass = "truncate hover:text-violet-300";
+const pageClass = "min-w-0 truncate font-medium text-neutral-100";
+const linkClass = "min-w-0 truncate hover:text-violet-300";
 
 export function FolioBreadcrumbs({
   folder,
@@ -30,33 +31,50 @@ export function FolioBreadcrumbs({
   const path = canonicalFolder(tree, folder);
   const segments = ancestorsOf(path);
   const crumbs = [
-    { key: "", label: "All notes" },
+    { key: "", label: "All Notes" },
     ...segments.map((segment) => ({
       key: segment,
       label: folderName(segment),
     })),
   ];
-  const pageLabel = current ?? crumbs.at(-1)?.label ?? "All notes";
+  const pageLabel = current ?? crumbs.at(-1)?.label ?? "All Notes";
   const links = current === undefined ? crumbs.slice(0, -1) : crumbs;
 
   return (
     <Breadcrumb className={cn("min-w-0", className)}>
       <BreadcrumbList className="flex-nowrap gap-1 text-sm sm:gap-1.5">
-        {links.map((crumb) => (
-          <Fragment key={crumb.key}>
-            <BreadcrumbItem className="min-w-0 shrink max-md:hidden">
-              <BreadcrumbLink
-                render={<Link to={folderHref(crumb.key)} />}
-                className={linkClass}
-              >
-                {crumb.label}
-              </BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator className="max-md:hidden" />
-          </Fragment>
-        ))}
-        <BreadcrumbItem className="min-w-0 shrink-[0.5]">
-          <BreadcrumbPage className={pageClass}>{pageLabel}</BreadcrumbPage>
+        {links.map((crumb, index) => {
+          const hidden =
+            index > 0 && index < links.length - 1
+              ? "max-2xl:hidden"
+              : "max-lg:hidden";
+          return (
+            <Fragment key={crumb.key}>
+              <BreadcrumbItem className={cn("min-w-0 shrink", hidden)}>
+                <BreadcrumbLink
+                  render={<Link to={folderHref(crumb.key)} />}
+                  className={linkClass}
+                  title={crumb.label}
+                >
+                  {crumb.label}
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator className={hidden} />
+              {index === 0 && links.length > 2 && (
+                <>
+                  <BreadcrumbItem className="max-lg:hidden 2xl:hidden">
+                    <BreadcrumbEllipsis className="size-4" />
+                  </BreadcrumbItem>
+                  <BreadcrumbSeparator className="max-lg:hidden 2xl:hidden" />
+                </>
+              )}
+            </Fragment>
+          );
+        })}
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbPage className={pageClass} title={pageLabel}>
+            {pageLabel}
+          </BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

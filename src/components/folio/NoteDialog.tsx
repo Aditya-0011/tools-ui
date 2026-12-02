@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useCreateNote, useRenameNote } from "@/api/folio";
@@ -16,7 +17,7 @@ import { MAX_NOTE_BYTES, type NoteSummary } from "@/lib/folio/types";
 import {
   dialogClass,
   inputClass,
-  outlineButtonClass,
+  cancelButtonClass,
   submitButtonClass,
   textareaClass,
 } from "@/lib/styles";
@@ -252,11 +253,12 @@ export function NoteDialog(props: NoteDialogProps) {
                 <Button
                   type="button"
                   variant="outline"
-                  className={outlineButtonClass}
+                  className={cancelButtonClass}
                   disabled={pending}
                 />
               }
             >
+              <X className="size-4" aria-hidden="true" />
               Cancel
             </DialogClose>
             <Button
@@ -264,6 +266,7 @@ export function NoteDialog(props: NoteDialogProps) {
               disabled={pending}
               className={submitButtonClass}
             >
+              <Save className="size-4" aria-hidden="true" />
               {pending ? "Saving…" : isRename ? "Save" : "Create Note"}
             </Button>
           </DialogFooter>

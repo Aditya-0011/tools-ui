@@ -78,7 +78,7 @@ export function Navigation() {
               disabled={isPending}
             >
               <LogOut aria-hidden="true" className="size-10" />
-              <span>{isPending ? "Logging out…" : "Logout"}</span>
+              <span>{isPending ? "Logging Out…" : "Logout"}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

@@ -8,6 +8,7 @@ import { MOD_KEY } from "@/lib/stencil/save";
 import { barButtonClass } from "@/lib/stencil/ui";
 import {
   editorClass,
+  lockedActionClass,
   paneClass,
   paneHeaderClass,
   paneLabelClass,
@@ -15,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import { Textarea } from "@/components/ui/textarea";
 
 export type OutputView =
@@ -91,33 +93,41 @@ export function OutputPane({
           {status}
         </p>
         <div className="ml-auto flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={!ready || pending}
-            className={cn(
-              barButtonClass,
-              "text-violet-300 hover:text-violet-200",
-            )}
-            onClick={onCopy}
-            title={`Copy all output (${MOD_KEY}+Enter)`}
-          >
-            <Copy data-icon="inline-start" aria-hidden="true" />
-            Copy
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={!ready || pending}
-            aria-label="Download output as .txt"
-            title="Download .txt"
-            className="rounded-md text-violet-300 hover:bg-white/5 hover:text-violet-200"
-            onClick={onDownload}
-          >
-            <Download aria-hidden="true" />
-          </Button>
+          <IconTooltip label={`Copy All Output (${MOD_KEY}+Enter)`}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!ready || pending}
+              focusableWhenDisabled
+              className={cn(
+                barButtonClass,
+                "text-violet-300 hover:text-violet-200",
+                lockedActionClass,
+              )}
+              onClick={onCopy}
+            >
+              <Copy data-icon="inline-start" aria-hidden="true" />
+              Copy
+            </Button>
+          </IconTooltip>
+          <IconTooltip label="Download .txt">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={!ready || pending}
+              focusableWhenDisabled
+              aria-label="Download output as .txt"
+              className={cn(
+                "rounded-md text-violet-300 hover:bg-white/5 hover:text-violet-200",
+                lockedActionClass,
+              )}
+              onClick={onDownload}
+            >
+              <Download aria-hidden="true" />
+            </Button>
+          </IconTooltip>
         </div>
       </div>
 

@@ -16,8 +16,10 @@ import {
 import { isWithin, rebaseFolder } from "@/lib/folio/paths";
 import {
   ListNotesResponseSchema,
+  ListPublishedResponseSchema,
   NoteSchema,
   NoteSummarySchema,
+  PublishNoteResponseSchema,
   type CreateNoteRequest,
   type DeleteFolderRequest,
   type DeleteNoteRequest,
@@ -25,11 +27,16 @@ import {
   type NoteLock,
   type NoteSummary,
   type NotesList,
+  type PublishedList,
+  type PublishNoteRequest,
+  type PublishNoteResponse,
   type RenameNoteRequest,
   type SimpleResponse,
 } from "@/lib/folio/types";
 
 export const folioListKey = (userId: number) => ["folio", "list", userId];
+
+export const publishedKey = (userId: number) => ["folio", "published", userId];
 
 export const noteContentKey = (
   userId: number,
@@ -39,7 +46,14 @@ export const noteContentKey = (
 
 const EMPTY_LIST: NotesList = {
   notes: [],
-  quota: { max_notes: 0, max_bytes: 0, used_notes: 0, used_bytes: 0 },
+  quota: {
+    max_notes: 0,
+    max_bytes: 0,
+    used_notes: 0,
+    used_bytes: 0,
+    max_published: 0,
+    used_published: 0,
+  },
 };
 
 async function fetchList(signal: AbortSignal): Promise<NotesList> {
@@ -85,11 +99,17 @@ export function upsertSummary(
   userId: number,
   summary: NoteSummary,
 ) {
+  let published = summary.published;
   updateList(queryClient, userId, (list) => {
     const existing = list.notes.find((note) => note.id === summary.id);
+    const merged: NoteSummary =
+      existing?.published && !summary.published && !summary.public_id
+        ? { ...summary, published: true, public_id: existing.public_id }
+        : summary;
+    published = merged.published;
     const notes = existing
-      ? list.notes.map((note) => (note.id === summary.id ? summary : note))
-      : [...list.notes, summary];
+      ? list.notes.map((note) => (note.id === summary.id ? merged : note))
+      : [...list.notes, merged];
     return {
       notes,
       quota: {
@@ -99,6 +119,33 @@ export function upsertSummary(
           0,
           list.quota.used_bytes + summary.size - (existing?.size ?? 0),
         ),
+      },
+    };
+  });
+  if (published) {
+    void queryClient.invalidateQueries({ queryKey: publishedKey(userId) });
+  }
+}
+
+function setPublished(
+  queryClient: QueryClient,
+  userId: number,
+  noteId: number,
+  publicId: string,
+) {
+  updateList(queryClient, userId, (list) => {
+    const before = list.notes.find((note) => note.id === noteId);
+    const delta =
+      Boolean(publicId) === Boolean(before?.published) ? 0 : publicId ? 1 : -1;
+    return {
+      notes: list.notes.map((note) =>
+        note.id === noteId
+          ? { ...note, published: publicId !== "", public_id: publicId }
+          : note,
+      ),
+      quota: {
+        ...list.quota,
+        used_published: Math.max(0, list.quota.used_published + delta),
       },
     };
   });
@@ -117,15 +164,20 @@ function removeWhere(
       return false;
     });
     const bytes = removed.reduce((sum, note) => sum + note.size, 0);
+    const published = removed.filter((note) => note.published).length;
     return {
       notes,
       quota: {
         ...list.quota,
         used_notes: Math.max(0, list.quota.used_notes - removed.length),
         used_bytes: Math.max(0, list.quota.used_bytes - bytes),
+        used_published: Math.max(0, list.quota.used_published - published),
       },
     };
   });
+  if (removed.some((note) => note.published)) {
+    void queryClient.invalidateQueries({ queryKey: publishedKey(userId) });
+  }
   return removed;
 }
 
@@ -199,6 +251,9 @@ export function useNoteContent(userId: number, note: NoteSummary | undefined) {
     title: "",
     size: 0,
     version: 0,
+    encrypted: false,
+    public_id: "",
+    published: false,
   };
   return useQuery<LoadedNote, FetchError>({
     ...contentOptions(userId, placeholder),
@@ -309,5 +364,74 @@ export function useDeleteFolder(userId: number) {
         void dropDraft(userId, note.id);
       }
     },
+  });
+}
+
+const PUBLISHING_OFF: PublishedList = { publishing_enabled: false, notes: [] };
+
+async function fetchPublished(signal: AbortSignal): Promise<PublishedList> {
+  try {
+    const raw = await apiFetch<unknown>("tools", "/folio/published", {
+      signal,
+    });
+    return ListPublishedResponseSchema.parse(raw ?? {});
+  } catch (error) {
+    if (
+      error instanceof FetchError &&
+      (error.status === 403 || error.status === 404)
+    ) {
+      return PUBLISHING_OFF;
+    }
+    throw error;
+  }
+}
+
+export function usePublishedList(userId: number, enabled: boolean) {
+  return useQuery<PublishedList, FetchError>({
+    queryKey: publishedKey(userId),
+    queryFn: ({ signal }) => fetchPublished(signal),
+    enabled,
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    meta: SILENT,
+  });
+}
+
+export function usePublishNote(userId: number) {
+  const queryClient = useQueryClient();
+  return useMutation<PublishNoteResponse, FetchError, PublishNoteRequest>({
+    mutationFn: async (request) => {
+      const raw = await apiFetch<unknown>("tools", "/folio/publish", {
+        method: "POST",
+        body: request,
+      });
+      return PublishNoteResponseSchema.parse(raw ?? {});
+    },
+    onSuccess: (response, { id }) => {
+      if (response.public_id) {
+        setPublished(queryClient, userId, id, response.public_id);
+      }
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: publishedKey(userId) }),
+    meta: SILENT,
+  });
+}
+
+export function useUnpublishNote(userId: number) {
+  const queryClient = useQueryClient();
+  return useMutation<SimpleResponse, FetchError, PublishNoteRequest>({
+    mutationFn: (request) =>
+      apiFetch<SimpleResponse>("tools", "/folio/unpublish", {
+        method: "POST",
+        body: request,
+      }),
+    onSuccess: (_data, { id }) => setPublished(queryClient, userId, id, ""),
+    onError: (error, { id }) => {
+      if (error.status === 404) setPublished(queryClient, userId, id, "");
+    },
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: publishedKey(userId) }),
+    meta: SILENT,
   });
 }

@@ -20,6 +20,7 @@ import {
 } from "@/lib/stencil/types";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheatSheet } from "@/components/stencil/CheatSheet";
 import { DataPane, type LoadedFile } from "@/components/stencil/DataPane";
@@ -451,17 +452,18 @@ function Workspace({ userId }: { userId: number }) {
             }}
             onSave={(mode) => void save(mode)}
           />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Open the pattern cheat sheet"
-            title="Cheat sheet"
-            className="rounded-md text-neutral-300 hover:bg-white/5 hover:text-violet-300"
-            onClick={() => setHelpOpen(true)}
-          >
-            <CircleHelp aria-hidden="true" />
-          </Button>
+          <IconTooltip label="Cheat Sheet">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Open the pattern cheat sheet"
+              className="rounded-md text-neutral-300 hover:bg-white/5 hover:text-violet-300"
+              onClick={() => setHelpOpen(true)}
+            >
+              <CircleHelp aria-hidden="true" />
+            </Button>
+          </IconTooltip>
         </div>
       </div>
 

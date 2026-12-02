@@ -20,11 +20,18 @@ export const primaryButtonClass =
   "rounded-md bg-violet-500 text-white hover:bg-neutral-950 hover:text-violet-400 hover:ring hover:ring-violet-500";
 
 export const submitButtonClass =
-  "rounded-md bg-neutral-950 text-violet-400 hover:bg-violet-500/10 hover:text-violet-300 hover:inset-ring hover:ring-violet-500";
+  "flex items-center gap-1.5 rounded-md bg-neutral-950 text-violet-400 hover:bg-violet-500/10 hover:text-violet-300 hover:inset-ring hover:ring-violet-500";
 
 export const outlineButtonClass = "rounded-md";
 
+export const cancelButtonClass = "flex items-center gap-1.5 rounded-md";
+
+export const lockedActionClass =
+  "aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:bg-transparent aria-disabled:hover:ring-0";
+
 export const dialogClass = "border border-white bg-neutral-950";
+
+export const alertDialogClass = "rounded-lg border border-white bg-neutral-950";
 
 export const destructiveDialogClass =
   "rounded-lg border border-red-500 bg-neutral-950";

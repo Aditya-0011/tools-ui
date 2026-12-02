@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   Select,
   SelectContent,
@@ -262,29 +263,31 @@ export function DataPane(props: DataPaneProps) {
                 {summaryText}
               </span>
             ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Open a .csv, .tsv or .txt file"
-            title="Open file"
-            className="rounded-md text-neutral-400 hover:text-violet-300"
-            onClick={() => input.current?.click()}
-          >
-            <Upload aria-hidden="true" />
-          </Button>
-          {!empty && (
+          <IconTooltip label="Open File">
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              aria-label="Clear data"
-              title="Clear data"
-              className="rounded-md text-neutral-400 hover:text-white"
-              onClick={() => onFile(null, true)}
+              aria-label="Open a .csv, .tsv or .txt file"
+              className="rounded-md text-neutral-400 hover:text-violet-300"
+              onClick={() => input.current?.click()}
             >
-              <X aria-hidden="true" />
+              <Upload aria-hidden="true" />
             </Button>
+          </IconTooltip>
+          {!empty && (
+            <IconTooltip label="Clear Data">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                aria-label="Clear data"
+                className="rounded-md text-neutral-400 hover:text-white"
+                onClick={() => onFile(null, true)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </IconTooltip>
           )}
           <input
             ref={input}

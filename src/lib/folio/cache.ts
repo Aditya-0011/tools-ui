@@ -18,6 +18,7 @@ export type Draft = {
   noteId: number;
   baseVersion: number;
   content: string;
+  encrypted?: boolean;
   updatedAt: number;
 };
 

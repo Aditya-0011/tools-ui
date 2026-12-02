@@ -26,7 +26,7 @@ export function Loading({ content }: { content?: string } = {}) {
 
       <div className="space-y-2 text-center">
         <h3 className="text-xl font-semibold text-white">
-          {content ? `Loading ${content}...` : "Building page..."}
+          {content ? `Loading ${content}…` : "Building page…"}
         </h3>
         <p className="text-muted-foreground text-sm">
           {content

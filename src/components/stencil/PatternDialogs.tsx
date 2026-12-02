@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useDeletePattern, useSavePattern } from "@/api/stencil";
@@ -9,7 +10,7 @@ import {
   destructiveDialogClass,
   dialogClass,
   inputClass,
-  outlineButtonClass,
+  cancelButtonClass,
   submitButtonClass,
 } from "@/lib/styles";
 
@@ -159,11 +160,12 @@ export function RenamePatternDialog({
                 <Button
                   type="button"
                   variant="outline"
-                  className={outlineButtonClass}
+                  className={cancelButtonClass}
                   disabled={pending}
                 />
               }
             >
+              <X className="size-4" aria-hidden="true" />
               Cancel
             </DialogClose>
             <Button
@@ -171,6 +173,7 @@ export function RenamePatternDialog({
               disabled={pending}
               className={submitButtonClass}
             >
+              <Save className="size-4" aria-hidden="true" />
               {pending ? "Saving…" : "Rename"}
             </Button>
           </DialogFooter>
@@ -217,7 +220,8 @@ export function DeletePatternDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md" disabled={pending}>
+          <AlertDialogCancel className={cancelButtonClass} disabled={pending}>
+            <X className="size-4" aria-hidden="true" />
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
@@ -236,6 +240,7 @@ export function DeletePatternDialog({
               )
             }
           >
+            <Trash2 className="size-4" aria-hidden="true" />
             {pending ? "Deleting…" : "Delete"}
           </AlertDialogAction>
         </AlertDialogFooter>

@@ -7,24 +7,27 @@ import { quietActionClass } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 
 export function BackButton({ fallback }: { fallback: string }) {
   const navigate = useNavigate();
   const location = useLocation();
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Back"
-      className={cn(quietActionClass, "-ml-2 shrink-0 md:hidden")}
-      onClick={() => {
-        if (location.key !== "default") void navigate(-1);
-        else void navigate(fallback);
-      }}
-    >
-      <ChevronLeft aria-hidden="true" />
-    </Button>
+    <IconTooltip label="Back">
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Back"
+        className={cn(quietActionClass, "-ml-2 shrink-0 md:hidden")}
+        onClick={() => {
+          if (location.key !== "default") void navigate(-1);
+          else void navigate(fallback);
+        }}
+      >
+        <ChevronLeft aria-hidden="true" />
+      </Button>
+    </IconTooltip>
   );
 }
 

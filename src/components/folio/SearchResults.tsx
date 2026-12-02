@@ -1,12 +1,13 @@
 import { Link } from "react-router";
 
-import { FileText } from "lucide-react";
+import { FileText, LockKeyhole } from "lucide-react";
 
 import { useFolio } from "@/hooks/use-folio";
 import { canonicalFolder, compareText } from "@/lib/folio/paths";
 import { cn } from "@/lib/utils";
 
 import { Highlight } from "@/components/folio/Highlight";
+import { PublishedMark } from "@/components/folio/Published";
 
 export function SearchResults({ query }: { query: string }) {
   const { list, tree, selectedNoteId, noteHref } = useFolio();
@@ -46,14 +47,25 @@ export function SearchResults({ query }: { query: string }) {
                     aria-hidden="true"
                     className="mt-0.5 size-4 shrink-0 text-neutral-500"
                   />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="truncate">
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate" title={note.title}>
                       <Highlight text={note.title} query={query} />
                     </span>
-                    <span className="text-muted-foreground truncate text-xs">
+                    <span
+                      className="text-muted-foreground truncate text-xs"
+                      title={canonicalFolder(tree, note.folder) || "Top level"}
+                    >
                       {canonicalFolder(tree, note.folder) || "Top level"}
                     </span>
                   </span>
+                  <PublishedMark note={note} className="mt-0.5" />
+                  {note.encrypted && (
+                    <LockKeyhole
+                      aria-label="Encrypted"
+                      role="img"
+                      className="mt-0.5 size-3.5 shrink-0 text-violet-400/80"
+                    />
+                  )}
                 </Link>
               </li>
             );

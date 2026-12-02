@@ -6,6 +6,7 @@ import {
   FileText,
   Folder,
   FolderPen,
+  LockKeyhole,
   Trash2,
 } from "lucide-react";
 
@@ -15,6 +16,7 @@ import { formatTimestamp } from "@/lib/time";
 import { primaryButtonClass, quietActionClass } from "@/lib/styles";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { FolioBreadcrumbs } from "@/components/folio/FolioBreadcrumbs";
 import { ImportButton } from "@/components/folio/FolioExplorer";
+import { PublishedMark } from "@/components/folio/Published";
 import { BackButton, PaneBar } from "@/components/folio/PaneBar";
 
 const rowClass =
@@ -67,18 +70,20 @@ export function FolderView() {
               <ImportButton folder={path} />
               {!isRoot && (
                 <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`More actions for ${node.name}`}
-                        className={quietActionClass}
-                      />
-                    }
-                  >
-                    <Ellipsis aria-hidden="true" />
-                  </DropdownMenuTrigger>
+                  <IconTooltip label="More Actions">
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={`More actions for ${node.name}`}
+                          className={quietActionClass}
+                        />
+                      }
+                    >
+                      <Ellipsis aria-hidden="true" />
+                    </DropdownMenuTrigger>
+                  </IconTooltip>
                   <DropdownMenuContent align="end" className="w-52 rounded-md">
                     <DropdownMenuGroup>
                       <DropdownMenuItem
@@ -164,7 +169,17 @@ export function FolderView() {
                     aria-hidden="true"
                     className="size-4 shrink-0 text-neutral-500"
                   />
-                  <span className="min-w-0 flex-1 truncate">{note.title}</span>
+                  <span className="min-w-0 flex-1 truncate" title={note.title}>
+                    {note.title}
+                  </span>
+                  <PublishedMark note={note} />
+                  {note.encrypted && (
+                    <LockKeyhole
+                      aria-label="Encrypted"
+                      role="img"
+                      className="size-3.5 shrink-0 text-violet-400/80"
+                    />
+                  )}
                   <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
                     {note.updated_at
                       ? formatTimestamp(note.updated_at)

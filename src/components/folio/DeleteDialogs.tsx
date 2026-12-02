@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useDeleteFolder, useDeleteNote } from "@/api/folio";
@@ -11,7 +12,11 @@ import {
   parentFolder,
 } from "@/lib/folio/paths";
 import type { NoteSummary } from "@/lib/folio/types";
-import { destructiveButtonClass, destructiveDialogClass } from "@/lib/styles";
+import {
+  cancelButtonClass,
+  destructiveButtonClass,
+  destructiveDialogClass,
+} from "@/lib/styles";
 
 import {
   AlertDialog,
@@ -61,7 +66,8 @@ function ConfirmDelete({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md" disabled={pending}>
+          <AlertDialogCancel className={cancelButtonClass} disabled={pending}>
+            <X className="size-4" aria-hidden="true" />
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
@@ -69,6 +75,7 @@ function ConfirmDelete({
             onClick={onConfirm}
             disabled={pending}
           >
+            <Trash2 className="size-4" aria-hidden="true" />
             {pending ? "Deleting…" : "Delete"}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -83,7 +90,11 @@ export function DeleteNoteDialog({ note }: { note: NoteSummary }) {
   return (
     <ConfirmDelete
       name={note.title}
-      description="This can't be undone. This permanently deletes the note"
+      description={
+        note.published
+          ? "This can't be undone. Its public link stops working too. This permanently deletes the note"
+          : "This can't be undone. This permanently deletes the note"
+      }
       pending={remove.isPending}
       onClose={closeDialog}
       onConfirm={() => {
@@ -108,10 +119,19 @@ export function DeleteFolderDialog({ folder }: { folder: string }) {
   const remove = useDeleteFolder(userId);
   const count = findFolder(tree, folder)?.count ?? 0;
   const label = count === 1 ? "1 note" : `${formatCount(count)} notes`;
+  const published = [...notesById.values()].filter(
+    (note) => note.published && isWithin(note.folder, folder),
+  ).length;
+  const links =
+    published === 0
+      ? ""
+      : published === 1
+        ? " 1 published note stops being public."
+        : ` ${formatCount(published)} published notes stop being public.`;
   return (
     <ConfirmDelete
       name={folder}
-      description={`This can't be undone. This permanently deletes ${label} in the folder`}
+      description={`This can't be undone.${links} This permanently deletes ${label} in the folder`}
       pending={remove.isPending}
       onClose={closeDialog}
       onConfirm={() => {

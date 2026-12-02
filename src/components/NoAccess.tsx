@@ -46,7 +46,7 @@ export function NoAccess({ email }: { email: string | null }) {
             className="text-red-500 hover:bg-red-500/10 hover:text-red-600"
           >
             <LogOut aria-hidden="true" />
-            {isPending ? "Logging out…" : "Log out"}
+            {isPending ? "Logging Out…" : "Log Out"}
           </Button>
         </div>
       </div>

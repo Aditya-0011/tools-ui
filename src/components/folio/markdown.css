@@ -99,3 +99,11 @@
   margin: 0 0.5rem 0 0;
   vertical-align: middle;
 }
+
+.markdown-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #262626 transparent;
+}

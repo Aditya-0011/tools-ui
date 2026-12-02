@@ -1,33 +1,52 @@
 import { useDeferredValue, useRef, useState } from "react";
 
-import { FilePlus, Search, Upload } from "lucide-react";
+import {
+  CircleHelp,
+  Ellipsis,
+  FilePlus,
+  Globe,
+  Search,
+  Upload,
+} from "lucide-react";
 
 import { useCurrentFolder, useFolio } from "@/hooks/use-folio";
+import { usePublishing } from "@/hooks/use-publishing";
+import { formatCount } from "@/lib/folio/paths";
 import { paneLabelClass, quietActionClass } from "@/lib/styles";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FolderTree } from "@/components/folio/FolderTree";
 import { QuotaMeter } from "@/components/folio/QuotaMeter";
 import { SearchResults } from "@/components/folio/SearchResults";
+import { VaultMenu } from "@/components/folio/VaultMenu";
 
 export function ImportButton({ folder }: { folder: string }) {
   const { openDialog } = useFolio();
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        aria-label={
-          folder ? `Import .md files into ${folder}` : "Import .md files"
-        }
-        title="Import .md files"
-        className={quietActionClass}
-        onClick={() => input.current?.click()}
-      >
-        <Upload aria-hidden="true" />
-      </Button>
+      <IconTooltip label="Import .md Files">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={
+            folder ? `Import .md files into ${folder}` : "Import .md files"
+          }
+          className={quietActionClass}
+          onClick={() => input.current?.click()}
+        >
+          <Upload aria-hidden="true" />
+        </Button>
+      </IconTooltip>
       <input
         ref={input}
         type="file"
@@ -45,6 +64,52 @@ export function ImportButton({ folder }: { folder: string }) {
   );
 }
 
+function ExplorerMenu() {
+  const { openDialog } = useFolio();
+  const publishing = usePublishing();
+  if (!publishing.available) return null;
+  return (
+    <DropdownMenu>
+      <IconTooltip label="More">
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="More Folio actions"
+              className={quietActionClass}
+            />
+          }
+        >
+          <Ellipsis aria-hidden="true" />
+        </DropdownMenuTrigger>
+      </IconTooltip>
+      <DropdownMenuContent align="end" className="w-56 rounded-md">
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            className="rounded-md"
+            onClick={() => openDialog({ type: "published" })}
+          >
+            <Globe aria-hidden="true" />
+            Published Notes
+            <span className="text-muted-foreground ml-auto text-xs tabular-nums">
+              {formatCount(publishing.notes.length)}
+            </span>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="rounded-md"
+            onClick={() => openDialog({ type: "help" })}
+          >
+            <CircleHelp aria-hidden="true" />
+            Folio Help
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function FolioExplorer() {
   const { list, openDialog } = useFolio();
   const folder = useCurrentFolder();
@@ -57,18 +122,21 @@ export function FolioExplorer() {
       <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-white/10 pr-2 pl-4">
         <h1 className={paneLabelClass}>Folio</h1>
         <div className="flex items-center gap-0.5 pointer-coarse:gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="New note"
-            title="New note"
-            className={quietActionClass}
-            onClick={() => openDialog({ type: "create", folder })}
-          >
-            <FilePlus aria-hidden="true" />
-          </Button>
+          <IconTooltip label="New Note">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="New note"
+              className={quietActionClass}
+              onClick={() => openDialog({ type: "create", folder })}
+            >
+              <FilePlus aria-hidden="true" />
+            </Button>
+          </IconTooltip>
           <ImportButton folder={folder} />
+          <VaultMenu />
+          <ExplorerMenu />
         </div>
       </div>
       <div className="relative shrink-0 border-b border-white/10 focus-within:border-violet-500/60">

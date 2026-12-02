@@ -1,11 +1,19 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 
-import { ChevronRight, FileText, Folder, FolderOpen } from "lucide-react";
+import {
+  ChevronRight,
+  FileText,
+  Folder,
+  FolderOpen,
+  LockKeyhole,
+} from "lucide-react";
 
 import { useFolio } from "@/hooks/use-folio";
 import { folderKey, sameFolder, type FolderNode } from "@/lib/folio/paths";
 import type { NoteSummary } from "@/lib/folio/types";
 import { cn } from "@/lib/utils";
+
+import { PublishedMark } from "@/components/folio/Published";
 
 type Row =
   | {
@@ -230,7 +238,9 @@ export function FolderTree() {
                 aria-hidden="true"
                 className="size-4 shrink-0 text-violet-400"
               />
-              <span className="min-w-0 flex-1 truncate">{row.node.name}</span>
+              <span className="min-w-0 flex-1 truncate" title={row.node.name}>
+                {row.node.name}
+              </span>
               <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
                 <span className="sr-only">, </span>
                 {row.node.count}
@@ -264,7 +274,17 @@ export function FolderTree() {
                 isActive ? "text-violet-300" : "text-neutral-500",
               )}
             />
-            <span className="min-w-0 flex-1 truncate">{row.note.title}</span>
+            <span className="min-w-0 flex-1 truncate" title={row.note.title}>
+              {row.note.title}
+            </span>
+            <PublishedMark note={row.note} />
+            {row.note.encrypted && (
+              <LockKeyhole
+                aria-label="Encrypted"
+                role="img"
+                className="size-3.5 shrink-0 text-violet-400/80"
+              />
+            )}
           </li>
         );
       })}

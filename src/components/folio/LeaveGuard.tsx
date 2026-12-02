@@ -1,6 +1,12 @@
 import { useBlocker } from "react-router";
 
-import { destructiveButtonClass, destructiveDialogClass } from "@/lib/styles";
+import { PencilLine, Trash2 } from "lucide-react";
+
+import {
+  cancelButtonClass,
+  destructiveButtonClass,
+  destructiveDialogClass,
+} from "@/lib/styles";
 
 import {
   AlertDialog,
@@ -44,7 +50,8 @@ export function LeaveGuard({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel className="rounded-md">
+          <AlertDialogCancel className={cancelButtonClass}>
+            <PencilLine className="size-4" aria-hidden="true" />
             Keep Editing
           </AlertDialogCancel>
           <AlertDialogAction
@@ -54,6 +61,7 @@ export function LeaveGuard({
               if (blocker.state === "blocked") blocker.proceed();
             }}
           >
+            <Trash2 className="size-4" aria-hidden="true" />
             Discard Changes
           </AlertDialogAction>
         </AlertDialogFooter>

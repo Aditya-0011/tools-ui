@@ -9,7 +9,13 @@ export type FolioDialog =
   | { type: "delete-note"; note: NoteSummary }
   | { type: "move-folder"; folder: string }
   | { type: "delete-folder"; folder: string }
-  | { type: "import"; folder: string; files: File[] };
+  | { type: "import"; folder: string; files: File[] }
+  | { type: "vault-setup"; after?: (key: CryptoKey) => void }
+  | { type: "vault-unlock"; after?: (key: CryptoKey) => void }
+  | { type: "vault-change-password" }
+  | { type: "vault-reset" }
+  | { type: "published" }
+  | { type: "help" };
 
 export type FolioContextValue = {
   userId: number;

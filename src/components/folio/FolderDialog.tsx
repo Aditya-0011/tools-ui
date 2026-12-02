@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { Save, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMoveFolder } from "@/api/folio";
@@ -12,7 +13,7 @@ import {
 } from "@/lib/folio/paths";
 import {
   dialogClass,
-  outlineButtonClass,
+  cancelButtonClass,
   submitButtonClass,
 } from "@/lib/styles";
 
@@ -137,11 +138,12 @@ export function FolderDialog({ folder }: { folder: string }) {
                 <Button
                   type="button"
                   variant="outline"
-                  className={outlineButtonClass}
+                  className={cancelButtonClass}
                   disabled={move.isPending}
                 />
               }
             >
+              <X className="size-4" aria-hidden="true" />
               Cancel
             </DialogClose>
             <Button
@@ -149,6 +151,7 @@ export function FolderDialog({ folder }: { folder: string }) {
               disabled={move.isPending}
               className={submitButtonClass}
             >
+              <Save className="size-4" aria-hidden="true" />
               {move.isPending ? "Moving…" : "Move Folder"}
             </Button>
           </DialogFooter>

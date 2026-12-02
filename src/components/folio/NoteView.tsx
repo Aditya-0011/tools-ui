@@ -12,26 +12,46 @@ import {
   Copy,
   Download,
   Ellipsis,
+  ExternalLink,
   FilePen,
+  Globe,
+  GlobeLock,
   History,
+  Link2,
   Lock,
+  LockKeyhole,
+  LockKeyholeOpen,
   PencilLine,
+  RefreshCw,
   Save,
   Trash2,
   TriangleAlert,
   Users,
+  X,
 } from "lucide-react";
 
 import { describeError } from "@/api/handler";
 import { loadContent, useNoteContent } from "@/api/folio";
+import { usePlainContent, useVault, type VaultStatus } from "@/api/vault";
 import { useNoteEditor } from "@/hooks/use-note-editor";
 import { useFolio } from "@/hooks/use-folio";
+import {
+  copyLink,
+  noteLink,
+  openLink,
+  usePublishActions,
+  usePublishing,
+} from "@/hooks/use-publishing";
 import { dropDraft, readDraft, type Draft } from "@/lib/folio/cache";
 import { getEditorId } from "@/lib/folio/editor";
 import { fileNameFromTitle, formatBytes } from "@/lib/folio/paths";
 import { presenceFor, presenceStore } from "@/lib/folio/presence";
 import type { NoteLock, NoteSummary } from "@/lib/folio/types";
+import { decryptContent } from "@/lib/folio/vault";
+import { lockVault } from "@/lib/folio/vault-session";
 import {
+  alertDialogClass,
+  cancelButtonClass,
   destructiveButtonClass,
   destructiveDialogClass,
   primaryButtonClass,
@@ -52,6 +72,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -69,6 +90,7 @@ import {
   NoteEditor,
 } from "@/components/folio/NoteEditor";
 import { BackButton, PaneBar } from "@/components/folio/PaneBar";
+import { PublishedStatus, UnpublishDialog } from "@/components/folio/Published";
 
 const TIME = { hour: "2-digit", minute: "2-digit" } as const;
 
@@ -159,11 +181,63 @@ async function copyText(text: string) {
   }
 }
 
+function LockedNote({
+  status,
+  onUnlock,
+}: {
+  status: VaultStatus;
+  onUnlock: () => void;
+}) {
+  const missing = status === "none";
+  return (
+    <div className="flex flex-col items-start gap-3 py-2">
+      <span
+        aria-hidden="true"
+        className="flex size-9 items-center justify-center rounded-md border border-white/10 text-violet-400"
+      >
+        <LockKeyhole className="size-4" />
+      </span>
+      <div className="flex flex-col gap-1">
+        <h2 className="text-sm font-medium text-neutral-100">
+          This note is encrypted
+        </h2>
+        <p className="text-muted-foreground max-w-prose text-sm text-pretty">
+          {missing
+            ? "Encryption isn't set up for your account anymore, so this note can't be opened."
+            : status === "error"
+              ? "Couldn't check your encryption settings. Reload the page to try again."
+              : "Unlock encrypted notes with your encryption password to read or edit it."}
+        </p>
+      </div>
+      {status === "locked" && (
+        <Button size="sm" className={primaryButtonClass} onClick={onUnlock}>
+          <LockKeyholeOpen data-icon="inline-start" aria-hidden="true" />
+          Unlock
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function NoteView({ note }: { note: NoteSummary }) {
   const queryClient = useQueryClient();
   const { userId, openDialog, folderHref } = useFolio();
   const content = useNoteContent(userId, note);
-  const editor = useNoteEditor({ userId, note, loaded: content.data });
+  const vault = useVault(userId);
+  const editor = useNoteEditor({
+    userId,
+    note,
+    loaded: content.data,
+    vaultKey: vault.key,
+  });
+  const plain = usePlainContent({
+    userId,
+    loaded: content.data,
+    encrypted: note.encrypted,
+    epoch: vault.epoch,
+  });
+  const locked = note.encrypted && vault.status !== "unlocked";
+  const readable = note.encrypted ? plain.data : content.data?.content;
   const peers = useSyncExternalStore(
     presenceStore.subscribe,
     presenceStore.getSnapshot,
@@ -172,33 +246,118 @@ export function NoteView({ note }: { note: NoteSummary }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmTakeOver, setConfirmTakeOver] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmUnpublish, setConfirmUnpublish] = useState(false);
+  const [saveFirst, setSaveFirst] = useState<"publish" | "update" | null>(null);
+  const [encryptBlocked, setEncryptBlocked] = useState(false);
+  const publishing = usePublishing();
+  const publishActions = usePublishActions();
+  const publishedEntry = publishing.byId.get(note.id);
+  const publicUrl = noteLink(note, publishedEntry);
+  const outdated = publishedEntry?.outdated === true;
+  const publishBusy = publishActions.pendingId === note.id;
 
-  const loadedContent = content.data?.content;
+  const key = vault.key;
+  const encrypted = note.encrypted;
   useEffect(() => {
-    if (loadedContent === undefined) return;
     let active = true;
-    void readDraft(userId, note.id).then((found) => {
-      if (!active) return;
-      setDraft(found && found.content !== loadedContent ? found : null);
+    const resolve = async (): Promise<Draft | null> => {
+      if (readable === undefined) return null;
+      if (encrypted && !key) return null;
+      const found = await readDraft(userId, note.id);
+      if (!found) return null;
+      if (Boolean(found.encrypted) !== encrypted) {
+        await dropDraft(userId, note.id);
+        return null;
+      }
+      if (!encrypted || !key) {
+        return found.content !== readable ? found : null;
+      }
+      try {
+        const text = await decryptContent(key, note.id, found.content);
+        return text !== readable ? { ...found, content: text } : null;
+      } catch {
+        await dropDraft(userId, note.id);
+        return null;
+      }
+    };
+    void resolve().then((next) => {
+      if (active) setDraft(next);
     });
     return () => {
       active = false;
     };
-  }, [loadedContent, note.id, userId]);
+  }, [encrypted, key, note.id, readable, userId]);
 
   const { mode } = editor;
   const showsEditor =
     mode === "editing" || mode === "conflict" || mode === "lost";
-  const offerDraft = draft !== null && !showsEditor && mode !== "acquiring";
+  const offerDraft =
+    draft !== null && !showsEditor && mode !== "acquiring" && !locked;
 
-  const exportNote = async () => {
+  const exportNote = async (unlockedKey: CryptoKey | null = key) => {
+    if (showsEditor) {
+      downloadMarkdown(note.title, editor.text);
+      return;
+    }
+    if (note.encrypted && !unlockedKey) {
+      openDialog({
+        type: "vault-unlock",
+        after: (next) => void exportNote(next),
+      });
+      return;
+    }
     try {
       const loaded =
         content.data ?? (await loadContent(queryClient, userId, note));
-      downloadMarkdown(note.title, showsEditor ? editor.text : loaded.content);
+      const text =
+        note.encrypted && unlockedKey
+          ? await decryptContent(unlockedKey, note.id, loaded.content)
+          : loaded.content;
+      downloadMarkdown(note.title, text);
     } catch (error) {
       toast.error(describeError(error));
     }
+  };
+
+  const unlock = () => openDialog({ type: "vault-unlock" });
+
+  const changeEncryption = (target: boolean, afterUnpublish = false) => {
+    if (target && note.published && !afterUnpublish) {
+      setEncryptBlocked(true);
+      return;
+    }
+    if (vault.status === "unlocked") {
+      void editor.setEncryption(target);
+      return;
+    }
+    const after = (next: CryptoKey) => void editor.setEncryption(target, next);
+    if (vault.status === "none") openDialog({ type: "vault-setup", after });
+    else if (vault.status === "locked") {
+      openDialog({ type: "vault-unlock", after });
+    } else {
+      toast.error("Couldn't check your encryption settings. Try again.");
+    }
+  };
+
+  const runPublish = (kind: "publish" | "update") =>
+    kind === "update"
+      ? publishActions.update(note.id)
+      : publishActions.publish(note.id);
+
+  const startPublish = (kind: "publish" | "update") => {
+    if (editor.dirty) {
+      setSaveFirst(kind);
+      return;
+    }
+    void runPublish(kind);
+  };
+
+  const saveAndPublish = async () => {
+    const kind = saveFirst;
+    if (!kind) return;
+    const saved = await editor.save();
+    setSaveFirst(null);
+    if (saved) await runPublish(kind);
   };
 
   const cancel = () => {
@@ -221,12 +380,16 @@ export function NoteView({ note }: { note: NoteSummary }) {
       <span className="max-sm:sr-only">Unsaved changes</span>
     </span>
   ) : mode === "editing" ? (
-    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-violet-300 max-sm:hidden">
+    <span className="inline-flex shrink-0 items-center gap-1 text-xs text-violet-300 max-lg:hidden">
       <Lock aria-hidden="true" className="size-3" />
       Editing here
     </span>
-  ) : mode === "view" && isForeignLock(viewLock) ? null : (
-    <span className="text-muted-foreground hidden shrink-0 truncate text-xs tabular-nums lg:inline">
+  ) : mode === "view" && isForeignLock(viewLock) ? null : note.encrypted ? (
+    <span className="text-muted-foreground hidden shrink-0 truncate text-xs tabular-nums xl:inline">
+      {meta}
+    </span>
+  ) : (
+    <span className="text-muted-foreground hidden shrink-0 truncate text-xs tabular-nums xl:inline">
       {meta}
     </span>
   );
@@ -270,31 +433,44 @@ export function NoteView({ note }: { note: NoteSummary }) {
                   </Button>
                 )}
               </>
-            ) : mode === "blocked" ? null : (
+            ) : mode === "blocked" || locked ? null : (
               <Button
                 size="sm"
                 className={primaryButtonClass}
                 onClick={() => void editor.startEdit()}
-                disabled={mode === "acquiring" || !content.data}
+                disabled={
+                  mode === "acquiring" ||
+                  editor.converting ||
+                  !content.data ||
+                  readable === undefined
+                }
               >
                 <PencilLine data-icon="inline-start" aria-hidden="true" />
                 {mode === "acquiring" ? "Opening…" : "Edit"}
               </Button>
             )}
             <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`More actions for ${note.title}`}
-                    className={quietActionClass}
-                  />
-                }
+              <IconTooltip label="More Actions">
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={`More actions for ${note.title}`}
+                      className={quietActionClass}
+                    />
+                  }
+                >
+                  <Ellipsis aria-hidden="true" />
+                </DropdownMenuTrigger>
+              </IconTooltip>
+              <DropdownMenuContent
+                align="end"
+                className={cn(
+                  "rounded-md",
+                  publishing.available ? "w-60" : "w-52",
+                )}
               >
-                <Ellipsis aria-hidden="true" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 rounded-md">
                 {mode === "editing" && (
                   <>
                     <DropdownMenuGroup>
@@ -316,7 +492,7 @@ export function NoteView({ note }: { note: NoteSummary }) {
                     onClick={() => void exportNote()}
                   >
                     <Download aria-hidden="true" />
-                    Export .md
+                    {locked ? "Unlock & Export .md" : "Export .md"}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className="rounded-md"
@@ -325,6 +501,132 @@ export function NoteView({ note }: { note: NoteSummary }) {
                     <FilePen aria-hidden="true" />
                     Rename or Move
                   </DropdownMenuItem>
+                </DropdownMenuGroup>
+                {publishing.available && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      {note.published ? (
+                        <>
+                          {publicUrl && (
+                            <>
+                              <DropdownMenuItem
+                                className="rounded-md"
+                                onClick={() => void copyLink(publicUrl)}
+                              >
+                                <Link2 aria-hidden="true" />
+                                Copy Link
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                className="rounded-md"
+                                onClick={() => openLink(publicUrl)}
+                              >
+                                <ExternalLink aria-hidden="true" />
+                                Open Published Page
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          <DropdownMenuItem
+                            className={cn(
+                              "rounded-md",
+                              outdated &&
+                                "text-amber-200 focus:text-amber-100 [&_svg]:text-amber-400",
+                            )}
+                            disabled={publishBusy}
+                            onClick={() => startPublish("update")}
+                          >
+                            <RefreshCw aria-hidden="true" />
+                            Update Published Copy
+                            {outdated && (
+                              <span
+                                aria-label="Outdated"
+                                role="img"
+                                className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-400"
+                              />
+                            )}
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className="rounded-md"
+                            disabled={publishBusy}
+                            onClick={() => setConfirmUnpublish(true)}
+                          >
+                            <GlobeLock aria-hidden="true" />
+                            Unpublish
+                          </DropdownMenuItem>
+                        </>
+                      ) : note.encrypted ? (
+                        <DropdownMenuItem
+                          className="rounded-md"
+                          disabled
+                          title="Remove encryption to publish"
+                        >
+                          <Globe aria-hidden="true" />
+                          <span className="flex flex-col">
+                            Publish
+                            <span className="text-muted-foreground text-xs">
+                              Remove encryption to publish
+                            </span>
+                          </span>
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem
+                          className="rounded-md"
+                          disabled={publishBusy}
+                          onClick={() => startPublish("publish")}
+                        >
+                          <Globe aria-hidden="true" />
+                          {publishBusy ? "Publishing…" : "Publish"}
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuGroup>
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  {note.encrypted ? (
+                    <>
+                      {vault.status === "unlocked" && (
+                        <DropdownMenuItem
+                          className="rounded-md"
+                          onClick={() => void lockVault()}
+                        >
+                          <LockKeyhole aria-hidden="true" />
+                          Lock Encrypted Notes
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        className="rounded-md"
+                        disabled={
+                          editor.saving ||
+                          editor.converting ||
+                          vault.status === "none" ||
+                          (mode !== "view" &&
+                            mode !== "editing" &&
+                            mode !== "blocked")
+                        }
+                        onClick={() => changeEncryption(false)}
+                      >
+                        <LockKeyholeOpen aria-hidden="true" />
+                        Remove Encryption
+                      </DropdownMenuItem>
+                    </>
+                  ) : (
+                    <DropdownMenuItem
+                      className="rounded-md"
+                      disabled={
+                        editor.saving ||
+                        editor.converting ||
+                        (mode !== "view" &&
+                          mode !== "editing" &&
+                          mode !== "blocked")
+                      }
+                      onClick={() => changeEncryption(true)}
+                    >
+                      <LockKeyhole aria-hidden="true" />
+                      Encrypt This Note
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
@@ -344,6 +646,20 @@ export function NoteView({ note }: { note: NoteSummary }) {
       >
         <BackButton fallback={folderHref(note.folder)} />
         <FolioBreadcrumbs folder={note.folder} current={note.title} />
+        {note.encrypted && (
+          <span
+            title={locked ? "Encrypted, locked" : "Encrypted, unlocked"}
+            className="inline-flex shrink-0 items-center gap-1 text-xs text-violet-300"
+          >
+            {locked ? (
+              <LockKeyhole aria-hidden="true" className="size-3.5" />
+            ) : (
+              <LockKeyholeOpen aria-hidden="true" className="size-3.5" />
+            )}
+            <span className="max-sm:sr-only">Encrypted</span>
+          </span>
+        )}
+        <PublishedStatus note={note} entry={publishedEntry} />
         {status}
       </PaneBar>
 
@@ -512,18 +828,29 @@ export function NoteView({ note }: { note: NoteSummary }) {
       ) : (
         <div className="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent overflow-y-auto overscroll-contain">
           <div className={cn(readingClass, "px-4 py-5 md:px-8 md:py-6")}>
-            <p className="text-muted-foreground mb-4 text-xs tabular-nums lg:hidden">
+            <p className="text-muted-foreground mb-4 text-xs tabular-nums xl:hidden">
               {meta}
             </p>
-            {content.isPending ? (
+            {locked ? (
+              vault.status === "loading" ? (
+                <MarkdownSkeleton />
+              ) : (
+                <LockedNote status={vault.status} onUnlock={unlock} />
+              )
+            ) : content.isPending ||
+              (note.encrypted && plain.isPending && !plain.error) ? (
               <MarkdownSkeleton />
             ) : content.error || !content.data ? (
               <ErrorState
                 content="note"
                 onRetry={() => void content.refetch()}
               />
-            ) : content.data.content.trim() ? (
-              <MarkdownView content={content.data.content} />
+            ) : plain.error ? (
+              <p role="alert" className="text-sm text-pretty text-red-300">
+                {describeError(plain.error)}
+              </p>
+            ) : readable?.trim() ? (
+              <MarkdownView content={readable} />
             ) : (
               <p className="text-muted-foreground text-sm">
                 This note is empty. Select Edit to start writing.
@@ -534,7 +861,7 @@ export function NoteView({ note }: { note: NoteSummary }) {
       )}
 
       <AlertDialog open={confirmTakeOver} onOpenChange={setConfirmTakeOver}>
-        <AlertDialogContent className="rounded-lg border border-violet-500 bg-neutral-950">
+        <AlertDialogContent className={alertDialogClass}>
           <AlertDialogHeader>
             <AlertDialogTitle>Take over editing?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -544,7 +871,10 @@ export function NoteView({ note }: { note: NoteSummary }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-md">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className={cancelButtonClass}>
+              <X className="size-4" aria-hidden="true" />
+              Cancel
+            </AlertDialogCancel>
             <AlertDialogAction
               className={primaryButtonClass}
               onClick={() => {
@@ -552,8 +882,113 @@ export function NoteView({ note }: { note: NoteSummary }) {
                 void editor.startEdit({ takeOver: true });
               }}
             >
+              <PencilLine className="size-4" aria-hidden="true" />
               Take Over
             </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <UnpublishDialog
+        title={note.title}
+        open={confirmUnpublish}
+        pending={publishActions.unpublishing}
+        onOpenChange={setConfirmUnpublish}
+        onConfirm={() => {
+          void publishActions
+            .unpublish(note.id)
+            .then(() => setConfirmUnpublish(false));
+        }}
+      />
+
+      <AlertDialog
+        open={saveFirst !== null}
+        onOpenChange={(open) => {
+          if (!open && !editor.saving) setSaveFirst(null);
+        }}
+      >
+        <AlertDialogContent className={alertDialogClass}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Save before publishing?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Publishing uses the saved version of this note. Your unsaved
+              changes won&apos;t be on the public page unless you save them
+              first.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              className={cancelButtonClass}
+              disabled={editor.saving}
+            >
+              <X className="size-4" aria-hidden="true" />
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              variant="outline"
+              className="rounded-md"
+              disabled={editor.saving}
+              onClick={() => {
+                const kind = saveFirst;
+                setSaveFirst(null);
+                if (kind) void runPublish(kind);
+              }}
+            >
+              <Globe className="size-4" aria-hidden="true" />
+              Publish Saved Version
+            </Button>
+            {mode === "editing" && (
+              <AlertDialogAction
+                className={primaryButtonClass}
+                disabled={editor.saving}
+                onClick={() => void saveAndPublish()}
+              >
+                <Save className="size-4" aria-hidden="true" />
+                {editor.saving ? "Saving…" : "Save & Publish"}
+              </AlertDialogAction>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={encryptBlocked} onOpenChange={setEncryptBlocked}>
+        <AlertDialogContent className={alertDialogClass}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Unpublish this note before encrypting it
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Encrypted notes can&apos;t have a public page.{" "}
+              {publishing.available
+                ? "Unpublishing stops its link from working, then the note is encrypted."
+                : "Ask an admin to unpublish it, then encrypt it."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              className={cancelButtonClass}
+              disabled={publishActions.unpublishing}
+            >
+              <X className="size-4" aria-hidden="true" />
+              {publishing.available ? "Cancel" : "Close"}
+            </AlertDialogCancel>
+            {publishing.available && (
+              <AlertDialogAction
+                className={primaryButtonClass}
+                disabled={publishActions.unpublishing}
+                onClick={() => {
+                  void publishActions.unpublish(note.id).then((done) => {
+                    setEncryptBlocked(false);
+                    if (done) changeEncryption(true, true);
+                  });
+                }}
+              >
+                <LockKeyhole className="size-4" aria-hidden="true" />
+                {publishActions.unpublishing
+                  ? "Unpublishing…"
+                  : "Unpublish & Encrypt"}
+              </AlertDialogAction>
+            )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -568,7 +1003,8 @@ export function NoteView({ note }: { note: NoteSummary }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-md">
+            <AlertDialogCancel className={cancelButtonClass}>
+              <PencilLine className="size-4" aria-hidden="true" />
               Keep Editing
             </AlertDialogCancel>
             <AlertDialogAction
@@ -578,6 +1014,7 @@ export function NoteView({ note }: { note: NoteSummary }) {
                 editor.stopEditing({ discard: true });
               }}
             >
+              <Trash2 className="size-4" aria-hidden="true" />
               Discard
             </AlertDialogAction>
           </AlertDialogFooter>

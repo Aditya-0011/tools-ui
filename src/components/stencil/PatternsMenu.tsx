@@ -12,6 +12,7 @@ import { searchInputClass } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
+import { IconTooltip } from "@/components/IconTooltip";
 import {
   Popover,
   PopoverContent,
@@ -123,7 +124,7 @@ export function PatternsMenu({
             className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-violet-300 outline-none hover:bg-white/5 focus-visible:ring-2 focus-visible:ring-violet-500"
           >
             <Plus aria-hidden="true" className="size-4" />
-            New pattern
+            New Pattern
           </button>
           {loading ? (
             <p
@@ -177,6 +178,7 @@ export function PatternsMenu({
                           "w-full truncate",
                           active ? "text-violet-100" : "text-neutral-200",
                         )}
+                        title={entry.title}
                       >
                         <Highlight text={entry.title} query={query} />
                       </span>
@@ -184,28 +186,30 @@ export function PatternsMenu({
                         {meta(entry)}
                       </span>
                     </button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Rename ${entry.title}`}
-                      title="Rename"
-                      className={cn(rowAction, "hover:text-violet-300")}
-                      onClick={() => close(() => onRename(entry))}
-                    >
-                      <Pencil aria-hidden="true" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Delete ${entry.title}`}
-                      title="Delete"
-                      className={cn(rowAction, "hover:text-red-400")}
-                      onClick={() => close(() => onDelete(entry))}
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </Button>
+                    <IconTooltip label="Rename">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Rename ${entry.title}`}
+                        className={cn(rowAction, "hover:text-violet-300")}
+                        onClick={() => close(() => onRename(entry))}
+                      >
+                        <Pencil aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
+                    <IconTooltip label="Delete">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={`Delete ${entry.title}`}
+                        className={cn(rowAction, "hover:text-red-400")}
+                        onClick={() => close(() => onDelete(entry))}
+                      >
+                        <Trash2 aria-hidden="true" />
+                      </Button>
+                    </IconTooltip>
                   </li>
                 );
               })}

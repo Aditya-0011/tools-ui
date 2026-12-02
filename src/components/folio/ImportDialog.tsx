@@ -2,7 +2,16 @@ import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { CircleCheck, CircleX, FileText, Loader2 } from "lucide-react";
+import {
+  Check,
+  CircleCheck,
+  CircleStop,
+  CircleX,
+  FileText,
+  Loader2,
+  Upload,
+  X,
+} from "lucide-react";
 
 import { describeError } from "@/api/handler";
 import { folioListKey, useCreateNote } from "@/api/folio";
@@ -18,7 +27,7 @@ import {
 import { MAX_NOTE_BYTES, type NotesList } from "@/lib/folio/types";
 import {
   dialogClass,
-  outlineButtonClass,
+  cancelButtonClass,
   submitButtonClass,
 } from "@/lib/styles";
 
@@ -248,9 +257,10 @@ export function ImportDialog({
               <Button
                 type="button"
                 variant="outline"
-                className={outlineButtonClass}
+                className={cancelButtonClass}
                 onClick={closeDialog}
               >
+                <X className="size-4" aria-hidden="true" />
                 Cancel
               </Button>
               <Button
@@ -258,6 +268,7 @@ export function ImportDialog({
                 className={submitButtonClass}
                 onClick={() => void run()}
               >
+                <Upload className="size-4" aria-hidden="true" />
                 {files.length === 1
                   ? "Import 1 File"
                   : `Import ${files.length} Files`}
@@ -268,11 +279,12 @@ export function ImportDialog({
             <Button
               type="button"
               variant="outline"
-              className={outlineButtonClass}
+              className={cancelButtonClass}
               onClick={() => {
                 stop.current = true;
               }}
             >
+              <CircleStop className="size-4" aria-hidden="true" />
               Stop After This File
             </Button>
           )}
@@ -282,6 +294,7 @@ export function ImportDialog({
               className={submitButtonClass}
               onClick={closeDialog}
             >
+              <Check className="size-4" aria-hidden="true" />
               Done
             </Button>
           )}
