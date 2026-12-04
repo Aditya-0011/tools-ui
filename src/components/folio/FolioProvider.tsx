@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { getRouteApi, useNavigate } from "@tanstack/react-router";
 
 import {
   FolioContext,
@@ -12,13 +12,10 @@ import {
   buildTree,
   folderKey,
 } from "@/lib/folio/paths";
+import { folderSearch, noteSearch } from "@/lib/folio/search";
 import type { NotesList } from "@/lib/folio/types";
 
-function parseNoteId(value: string | null): number | null {
-  if (!value) return null;
-  const id = Number(value);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
+const folioRoute = getRouteApi("/_app/folio");
 
 export function FolioProvider({
   userId,
@@ -29,10 +26,10 @@ export function FolioProvider({
   list: NotesList;
   children: ReactNode;
 }) {
-  const [searchParams] = useSearchParams();
+  const search = folioRoute.useSearch();
   const navigate = useNavigate();
-  const selectedNoteId = parseNoteId(searchParams.get("note"));
-  const selectedFolder = searchParams.get("folder") ?? "";
+  const selectedNoteId = search.note ?? null;
+  const selectedFolder = search.folder ?? "";
 
   const tree = useMemo(() => buildTree(list.notes), [list.notes]);
   const folders = useMemo(() => allFolders(tree), [tree]);
@@ -62,10 +59,6 @@ export function FolioProvider({
 
   const [dialog, setDialog] = useState<FolioDialog | null>(null);
 
-  const noteHref = (id: number) => `/folio?note=${id}`;
-  const folderHref = (folder: string) =>
-    folder ? `/folio?${new URLSearchParams({ folder }).toString()}` : "/folio";
-
   const value: FolioContextValue = {
     userId,
     list,
@@ -76,13 +69,11 @@ export function FolioProvider({
     selectedFolder,
     expanded: expandedState,
     dialog,
-    noteHref,
-    folderHref,
     openNote: (id) => {
-      void navigate(noteHref(id));
+      void navigate({ to: "/folio", search: noteSearch(id) });
     },
     openFolder: (folder) => {
-      void navigate(folderHref(folder));
+      void navigate({ to: "/folio", search: folderSearch(folder) });
     },
     setExpanded: (folder, open) => {
       const key = folderKey(folder);

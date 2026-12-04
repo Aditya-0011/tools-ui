@@ -4,7 +4,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -46,6 +46,7 @@ import { dropDraft, readDraft, type Draft } from "@/lib/folio/cache";
 import { getEditorId } from "@/lib/folio/editor";
 import { fileNameFromTitle, formatBytes } from "@/lib/folio/paths";
 import { presenceFor, presenceStore } from "@/lib/folio/presence";
+import { folderSearch } from "@/lib/folio/search";
 import type { NoteLock, NoteSummary } from "@/lib/folio/types";
 import { decryptContent } from "@/lib/folio/vault";
 import { lockVault } from "@/lib/folio/vault-session";
@@ -221,7 +222,7 @@ function LockedNote({
 
 export function NoteView({ note }: { note: NoteSummary }) {
   const queryClient = useQueryClient();
-  const { userId, openDialog, folderHref } = useFolio();
+  const { userId, openDialog } = useFolio();
   const content = useNoteContent(userId, note);
   const vault = useVault(userId);
   const editor = useNoteEditor({
@@ -644,7 +645,7 @@ export function NoteView({ note }: { note: NoteSummary }) {
           </>
         }
       >
-        <BackButton fallback={folderHref(note.folder)} />
+        <BackButton fallback={folderSearch(note.folder)} />
         <FolioBreadcrumbs folder={note.folder} current={note.title} />
         {note.encrypted && (
           <span
@@ -1025,14 +1026,13 @@ export function NoteView({ note }: { note: NoteSummary }) {
 }
 
 export function MissingNote() {
-  const { folderHref } = useFolio();
   return (
     <section
       aria-label="Note not found"
       className="flex min-h-0 flex-1 flex-col"
     >
       <PaneBar>
-        <BackButton fallback={folderHref("")} />
+        <BackButton fallback={folderSearch("")} />
         <h1 className="truncate text-sm font-medium text-neutral-100">
           Note not found
         </h1>
@@ -1040,7 +1040,9 @@ export function MissingNote() {
       <p className="text-muted-foreground px-4 py-3 text-sm text-pretty">
         It may have been deleted or moved in another session.{" "}
         <Link
-          to={folderHref("")}
+          to="/folio"
+          search={folderSearch("")}
+          activeOptions={{ exact: true }}
           className="text-violet-400 underline-offset-4 hover:text-violet-300 hover:underline"
         >
           Back to all notes

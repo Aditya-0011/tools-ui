@@ -5,7 +5,7 @@ import { hasPermission, type Identity } from "@/lib/auth";
 export type Tool = {
   slug: string;
   title: string;
-  url: string;
+  url: "/folio" | "/stencil";
   permission: string;
   icon: LucideIcon;
 };

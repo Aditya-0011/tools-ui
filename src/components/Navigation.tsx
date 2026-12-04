@@ -1,4 +1,4 @@
-import { Link, useLocation } from "react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 
 import { LogOut } from "lucide-react";
 
@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 
 export function Navigation() {
-  const { pathname } = useLocation();
+  const pathname = useLocation({ select: (location) => location.pathname });
   const { identity } = useAuth();
   const { setOpenMobile } = useSidebar();
   const { logout, isPending } = useLogout();

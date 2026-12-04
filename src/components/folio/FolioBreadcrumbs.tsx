@@ -1,8 +1,9 @@
 import { Fragment } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 
 import { useFolio } from "@/hooks/use-folio";
 import { ancestorsOf, canonicalFolder, folderName } from "@/lib/folio/paths";
+import { folderSearch } from "@/lib/folio/search";
 import { cn } from "@/lib/utils";
 
 import {
@@ -27,7 +28,7 @@ export function FolioBreadcrumbs({
   current?: string;
   className?: string;
 }) {
-  const { tree, folderHref } = useFolio();
+  const { tree } = useFolio();
   const path = canonicalFolder(tree, folder);
   const segments = ancestorsOf(path);
   const crumbs = [
@@ -52,7 +53,13 @@ export function FolioBreadcrumbs({
             <Fragment key={crumb.key}>
               <BreadcrumbItem className={cn("min-w-0 shrink", hidden)}>
                 <BreadcrumbLink
-                  render={<Link to={folderHref(crumb.key)} />}
+                  render={
+                    <Link
+                      to="/folio"
+                      search={folderSearch(crumb.key)}
+                      activeOptions={{ exact: true }}
+                    />
+                  }
                   className={linkClass}
                   title={crumb.label}
                 >

@@ -1,4 +1,4 @@
-import { Navigate } from "react-router";
+import { Navigate } from "@tanstack/react-router";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { toolsFor } from "@/lib/tools";

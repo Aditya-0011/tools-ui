@@ -18,7 +18,7 @@ This section explains the technologies and physical layout of the tools UI.
 - **Package manager**: Managed and executed using `bun`
 - **Styling**: Styled with Tailwind CSS v4, utilizing `shadcn` tooling and `@base-ui/react` primitives, with a violet accent
 - **State**: Uses `@tanstack/react-query` for asynchronous state management and `@tanstack/react-form` for form handling
-- **Routing**: Client-side navigation handled by the React Router v8 data router (needed for the unsaved-changes guard)
+- **Routing**: Client-side navigation handled by TanStack Router (file-based routes in `src/routes`; its navigation blocker backs the unsaved-changes guard)
 - **Workers**: Stencil renders in a Web Worker so large inputs never block the page
 
 ### Project structure

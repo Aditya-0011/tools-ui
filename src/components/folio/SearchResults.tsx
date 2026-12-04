@@ -1,16 +1,17 @@
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 
 import { FileText, LockKeyhole } from "lucide-react";
 
 import { useFolio } from "@/hooks/use-folio";
 import { canonicalFolder, compareText } from "@/lib/folio/paths";
+import { noteSearch } from "@/lib/folio/search";
 import { cn } from "@/lib/utils";
 
 import { Highlight } from "@/components/folio/Highlight";
 import { PublishedMark } from "@/components/folio/Published";
 
 export function SearchResults({ query }: { query: string }) {
-  const { list, tree, selectedNoteId, noteHref } = useFolio();
+  const { list, tree, selectedNoteId } = useFolio();
   const needle = query.trim().toLowerCase();
   const matches = list.notes
     .filter((note) => note.title.toLowerCase().includes(needle))
@@ -35,7 +36,8 @@ export function SearchResults({ query }: { query: string }) {
             return (
               <li key={note.id}>
                 <Link
-                  to={noteHref(note.id)}
+                  to="/folio"
+                  search={noteSearch(note.id)}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
                     "flex items-start gap-2 rounded-md px-2 py-1.5 text-sm text-neutral-300 outline-none hover:bg-white/5 hover:text-white focus-visible:ring-2 focus-visible:ring-violet-500",

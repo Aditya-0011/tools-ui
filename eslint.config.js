@@ -22,7 +22,7 @@ const { default: pluginQuery } = await import("@tanstack/eslint-plugin-query");
 
 export default defineConfig([
   ...pluginQuery.configs["flat/recommended"],
-  globalIgnores(["dist"]),
+  globalIgnores(["dist", "src/routeTree.gen.ts"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

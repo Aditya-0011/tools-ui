@@ -1,4 +1,4 @@
-import { useBlocker } from "react-router";
+import { deepEqual, useBlocker } from "@tanstack/react-router";
 
 import { PencilLine, Trash2 } from "lucide-react";
 
@@ -26,19 +26,22 @@ export function LeaveGuard({
   when: boolean;
   onDiscard: () => void;
 }) {
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) =>
       when &&
-      (currentLocation.pathname !== nextLocation.pathname ||
-        currentLocation.search !== nextLocation.search),
-  );
-  const open = blocker.state === "blocked";
+      (current.pathname !== next.pathname ||
+        !deepEqual(current.search, next.search)),
+    enableBeforeUnload: when,
+    disabled: !when,
+    withResolver: true,
+  });
+  const open = blocker.status === "blocked";
 
   return (
     <AlertDialog
       open={open}
       onOpenChange={(next) => {
-        if (!next && blocker.state === "blocked") blocker.reset();
+        if (!next && blocker.status === "blocked") blocker.reset();
       }}
     >
       <AlertDialogContent className={destructiveDialogClass}>
@@ -58,7 +61,7 @@ export function LeaveGuard({
             className={destructiveButtonClass}
             onClick={() => {
               onDiscard();
-              if (blocker.state === "blocked") blocker.proceed();
+              if (blocker.status === "blocked") blocker.proceed();
             }}
           >
             <Trash2 className="size-4" aria-hidden="true" />

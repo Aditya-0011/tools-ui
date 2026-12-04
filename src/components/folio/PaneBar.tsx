@@ -1,17 +1,19 @@
 import type { ReactNode } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useCanGoBack, useNavigate, useRouter } from "@tanstack/react-router";
 
 import { ChevronLeft } from "lucide-react";
 
+import type { FolioSearch } from "@/lib/folio/search";
 import { quietActionClass } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { IconTooltip } from "@/components/IconTooltip";
 
-export function BackButton({ fallback }: { fallback: string }) {
+export function BackButton({ fallback }: { fallback: FolioSearch }) {
   const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
   return (
     <IconTooltip label="Back">
       <Button
@@ -21,8 +23,8 @@ export function BackButton({ fallback }: { fallback: string }) {
         aria-label="Back"
         className={cn(quietActionClass, "-ml-2 shrink-0 md:hidden")}
         onClick={() => {
-          if (location.key !== "default") void navigate(-1);
-          else void navigate(fallback);
+          if (canGoBack) router.history.back();
+          else void navigate({ to: "/folio", search: fallback });
         }}
       >
         <ChevronLeft aria-hidden="true" />

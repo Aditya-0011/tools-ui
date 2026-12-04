@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 
 import {
   Copy,
@@ -21,6 +21,7 @@ import {
 import { displayUrl, publicNoteUrl } from "@/lib/folio/publish";
 import type { NoteSummary, PublishedNote } from "@/lib/folio/types";
 import { formatCount } from "@/lib/folio/paths";
+import { noteSearch } from "@/lib/folio/search";
 import {
   cancelButtonClass,
   destructiveButtonClass,
@@ -198,14 +199,14 @@ function PublishedRow({
   onUnpublish: () => void;
   onNavigate: () => void;
 }) {
-  const { noteHref } = useFolio();
   const url = publicNoteUrl(entry.url);
   return (
     <li className="flex flex-col gap-2 px-4 py-3">
       <div className="flex min-w-0 items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <Link
-            to={noteHref(entry.id)}
+            to="/folio"
+            search={noteSearch(entry.id)}
             onClick={onNavigate}
             className="truncate rounded-sm text-sm font-medium text-neutral-100 outline-none hover:text-violet-300 focus-visible:ring-2 focus-visible:ring-violet-500"
           >

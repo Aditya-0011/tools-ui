@@ -27,8 +27,6 @@ export type FolioContextValue = {
   selectedFolder: string;
   expanded: ReadonlySet<string>;
   dialog: FolioDialog | null;
-  noteHref: (id: number) => string;
-  folderHref: (folder: string) => string;
   openNote: (id: number) => void;
   openFolder: (folder: string) => void;
   setExpanded: (folder: string, open: boolean) => void;

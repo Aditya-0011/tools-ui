@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link } from "@tanstack/react-router";
 
 import {
   Ellipsis,
@@ -12,6 +12,7 @@ import {
 
 import { useFolio } from "@/hooks/use-folio";
 import { findFolder, formatBytes, parentFolder } from "@/lib/folio/paths";
+import { folderSearch, noteSearch } from "@/lib/folio/search";
 import { formatTimestamp } from "@/lib/time";
 import { primaryButtonClass, quietActionClass } from "@/lib/styles";
 
@@ -40,8 +41,7 @@ function plural(count: number, word: string) {
 }
 
 export function FolderView() {
-  const { list, tree, selectedFolder, noteHref, folderHref, openDialog } =
-    useFolio();
+  const { list, tree, selectedFolder, openDialog } = useFolio();
   const node = findFolder(tree, selectedFolder);
   const path = node?.path ?? "";
   const isRoot = path === "";
@@ -113,7 +113,7 @@ export function FolderView() {
           )
         }
       >
-        <BackButton fallback={folderHref(parentFolder(path))} />
+        <BackButton fallback={folderSearch(parentFolder(path))} />
         <FolioBreadcrumbs folder={path} />
         {node && node.count > 0 && (
           <span className="text-muted-foreground hidden shrink-0 text-xs tabular-nums sm:inline">
@@ -134,7 +134,9 @@ export function FolderView() {
           <p className="text-muted-foreground px-4 py-3 text-sm text-pretty">
             This folder is empty.{" "}
             <Link
-              to={folderHref("")}
+              to="/folio"
+              search={folderSearch("")}
+              activeOptions={{ exact: true }}
               className="text-violet-400 underline-offset-4 hover:text-violet-300 hover:underline"
             >
               Back to all notes
@@ -148,7 +150,12 @@ export function FolderView() {
           <ul className="divide-y divide-white/5 border-b border-white/5">
             {node.folders.map((child) => (
               <li key={child.path}>
-                <Link to={folderHref(child.path)} className={rowClass}>
+                <Link
+                  to="/folio"
+                  search={folderSearch(child.path)}
+                  activeOptions={{ exact: true }}
+                  className={rowClass}
+                >
                   <Folder
                     aria-hidden="true"
                     className="size-4 shrink-0 text-violet-400"
@@ -164,7 +171,11 @@ export function FolderView() {
             ))}
             {node.notes.map((note) => (
               <li key={note.id}>
-                <Link to={noteHref(note.id)} className={rowClass}>
+                <Link
+                  to="/folio"
+                  search={noteSearch(note.id)}
+                  className={rowClass}
+                >
                   <FileText
                     aria-hidden="true"
                     className="size-4 shrink-0 text-neutral-500"
