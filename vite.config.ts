@@ -45,8 +45,16 @@ export default defineConfig(({ command, mode }) => {
                 test: /node_modules\/@tanstack\/(query-core|react-query)\//,
               },
               {
+                name: "preload-helper",
+                test: /vite\/preload-helper/,
+              },
+              {
                 name: "lucide-react",
-                test: /node_modules\/lucide-react\//,
+                test: /node_modules\/lucide-react\/(?!dynamic\.mjs|dist\/esm\/(icons\/|DynamicIcon|dynamicIconImports))/,
+              },
+              {
+                name: "lucide-dynamic",
+                test: /node_modules\/lucide-react\/(dynamic\.mjs|dist\/esm\/(DynamicIcon|dynamicIconImports)\.mjs)/,
               },
               {
                 name: "luxon",

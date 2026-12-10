@@ -6,6 +6,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useLogout } from "@/hooks/use-logout";
 import { toolsFor } from "@/lib/tools";
 
+import { AppLinks } from "@/components/AppLinks";
+
 import {
   Sidebar,
   SidebarContent,
@@ -69,6 +71,7 @@ export function Navigation() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="bg-neutral-950">
+        <AppLinks accent="text-violet-500" />
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
