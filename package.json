@@ -43,7 +43,7 @@
     "@tanstack/router-plugin": "^1.170.1",
     "@types/babel__core": "^7.20.5",
     "@types/luxon": "^3.7.6",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@typescript/typescript6": "^6.0.2",
