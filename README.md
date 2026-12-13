@@ -38,10 +38,10 @@ This section outlines the capabilities of the tools UI.
 
 - **Performance**: Bootstrapped with Vite and React 19 Compiler plugins for rendering performance; the markdown viewer and code highlighting load on demand.
 - **Design**: Built using `@base-ui/react` and Tailwind CSS, with a dark-only theme and flat, full-height panes.
-- **Folio**: Markdown notes in virtual folders built from note paths, client-side title search, a GFM viewer with code highlighting, and create, rename, move and delete for notes and folders.
 - **App links**: The sidebar's Apps section, above Logout, links to Console and every other app you can open. The list comes from the same Auth `/projects` call as Console's Apps page, so a new service appears without a code change. Non-admins see only active apps, and project icons are lucide icons loaded on demand.
+- **Folio**: Markdown notes in virtual folders built from note paths, client-side title search, a GFM viewer with code highlighting, and create, rename, move and delete for notes and folders.
 - **Caching**: The note list loads once per visit. Note bodies are cached by note and version in IndexedDB and are never refetched while the version is unchanged. IndexedDB is cleared on logout, on logout in another tab, and when a different user signs in.
-- **Editing**: An exclusive edit lock per note, renewed every 60 seconds while editing, with take-over from a stale session. Saving happens only on Save or Ctrl/Cmd+S. Unsaved text is mirrored to a local draft for crash recovery and offered back on reopen.
+- **Editing**: An exclusive edit lock per note, renewed every 60 seconds while editing, with take-over from a stale session. An AI client editing over MCP holds the same lock and shows up as `MCP`. Saving happens only on Save or Ctrl/Cmd+S. Unsaved text is mirrored to a local draft for crash recovery and offered back on reopen.
 - **Encrypted notes**: Any note can be encrypted from its menu. The content is encrypted in the browser with AES-GCM under a key that only your encryption password (PBKDF2-SHA256) or your recovery key can unlock, so the server, backups and admins only ever see ciphertext; titles and folders stay readable. The recovery key is shown once at setup. Unlocked notes lock again on Lock, when the tab closes, or after 15 minutes without activity, and the cache and drafts of encrypted notes only ever hold ciphertext. Forget both the password and the recovery key and the encrypted notes are gone for good.
 - **Publishing**: Users with the `tools.folio-publish` permission can publish a non-encrypted note as a public, read-only page on `folio.adityapunmiya.com` with a permanent link. The page is a snapshot of the saved note; outdated copies are marked and can be updated from the note menu. Published notes get a globe badge, and a Published Notes sheet lists them with copy, open and unpublish. Publish actions are hidden when the server reports publishing as not configured, and encrypting a published note asks to unpublish it first.
 - **Import and export**: `.md` export per note and multi-file `.md` import into the current folder, paced to respect rate limits.
@@ -64,7 +64,7 @@ This section explains how to run the tools UI locally.
 
 ### Configuration
 
-Export these variables directly in your shell environment (see `.env.sample`):
+Copy `.env.sample` to `.env` and fill in these variables. The build fails when a required one is missing or invalid.
 
 | Variable             | Description                              | Required |
 | :------------------- | :--------------------------------------- | :------: |
@@ -79,6 +79,13 @@ Install dependencies and start the development server:
 ```bash
 bun install
 bun run dev
+```
+
+### Lint and type-check
+
+```bash
+bun run lint
+bunx --bun tsc -b
 ```
 
 ### Build for production
