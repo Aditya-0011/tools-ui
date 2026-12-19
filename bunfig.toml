@@ -13,6 +13,7 @@ ignorePatterns = ["src/routeTree.gen.ts"]
 
 [lint.settings.better-tailwindcss]
 entryPoint = "src/index.css"
+rootFontSize = 16
 
 [lint.rules]
 "better-tailwindcss/enforce-canonical-classes" = "warn"
