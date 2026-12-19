@@ -96,7 +96,7 @@ export function CheatSheet({
             Placeholders, functions and sections for Stencil patterns.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent flex-col gap-6 overflow-y-auto px-4 py-4">
+        <div className="flex min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent flex-col gap-6 overflow-y-auto p-4">
           <Group title="Placeholders" entries={PLACEHOLDERS} />
           <Group title="Functions" entries={FUNCTIONS} />
           <Group title="Sections & escapes" entries={SECTIONS} />

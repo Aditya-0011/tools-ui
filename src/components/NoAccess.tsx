@@ -15,13 +15,13 @@ export function NoAccess({ email }: { email: string | null }) {
       <div className="flex max-w-md flex-col items-center gap-6 text-center">
         <div
           aria-hidden="true"
-          className="flex h-20 w-20 items-center justify-center rounded-full bg-violet-500/10 shadow-[0_0_30px_-10px] ring-1 shadow-violet-500/20 ring-violet-500/20"
+          className="flex size-20 items-center justify-center rounded-full bg-violet-500/10 shadow-[0_0_30px_-10px] ring-1 shadow-violet-500/20 ring-violet-500/20"
         >
-          <ShieldOff className="h-10 w-10 text-violet-500" />
+          <ShieldOff className="size-10 text-violet-500" />
         </div>
         <div className="space-y-2">
           <h1 className="text-xl font-semibold">Tools isn&apos;t available</h1>
-          <p className="text-muted-foreground text-sm break-words">
+          <p className="text-muted-foreground text-sm wrap-break-word">
             {email ? `${email} doesn't` : "Your account doesn't"} have access to
             Tools right now. It may not have been shared with you, or it is
             under maintenance.

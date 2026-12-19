@@ -213,7 +213,7 @@ function RecoveryKeyPanel({
         <p
           aria-labelledby={`${ids}-label`}
           translate="no"
-          className="font-mono text-sm leading-relaxed tracking-wide wrap-break-word text-violet-200 select-all"
+          className="font-mono text-sm/relaxed tracking-wide wrap-break-word text-violet-200 select-all"
         >
           {recoveryKey}
         </p>
@@ -990,7 +990,7 @@ export function ChangePasswordDialog() {
               <FieldLabel htmlFor={`${ids}-rotate`} className="font-normal">
                 Also generate a new recovery key
               </FieldLabel>
-              <FieldDescription className="text-xs">
+              <FieldDescription className="text-xs/normal">
                 The old recovery key stops working.
               </FieldDescription>
             </div>

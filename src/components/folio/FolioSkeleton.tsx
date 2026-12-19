@@ -34,7 +34,7 @@ export function FolioSkeleton() {
         <div className="flex h-11 items-center border-b border-white/10 px-4">
           <Skeleton className="h-3.5 w-40 rounded-sm bg-neutral-900" />
         </div>
-        <div className="flex flex-col gap-3 px-4 py-4">
+        <div className="flex flex-col gap-3 p-4">
           <Skeleton className="h-3.5 w-2/3 rounded-sm bg-neutral-900" />
           <Skeleton className="h-3.5 w-1/2 rounded-sm bg-neutral-900" />
           <Skeleton className="h-3.5 w-3/5 rounded-sm bg-neutral-900" />

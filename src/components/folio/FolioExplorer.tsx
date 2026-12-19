@@ -156,7 +156,7 @@ export function FolioExplorer() {
           className="placeholder:text-muted-foreground h-10 w-full bg-transparent pr-4 pl-10 text-sm text-neutral-100 outline-none [&::-webkit-search-cancel-button]:hidden"
         />
       </div>
-      <div className="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent overflow-y-auto overscroll-contain px-2 py-2">
+      <div className="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent overflow-y-auto overscroll-contain p-2">
         {list.notes.length === 0 ? (
           <p className="text-muted-foreground px-2 py-1 text-sm text-pretty">
             No notes yet. Create one or import .md files.

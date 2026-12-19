@@ -58,7 +58,7 @@ export function FolioHelp() {
             Editing, drafts, encrypted and published notes.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent flex-col gap-6 overflow-y-auto px-4 py-4">
+        <div className="flex min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent flex-col gap-6 overflow-y-auto p-4">
           {SECTIONS.map((section) => (
             <section key={section.title} className="flex flex-col gap-2">
               <h3 className="text-[0.6875rem] font-semibold tracking-wider text-neutral-400 uppercase">

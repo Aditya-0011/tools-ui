@@ -52,7 +52,7 @@ export default function NotFound() {
             to="/"
             className="inline-flex items-center gap-2 rounded-lg bg-violet-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-violet-400"
           >
-            <Home aria-hidden="true" className="h-4 w-4" />
+            <Home aria-hidden="true" className="size-4" />
             Go Home
           </Link>
 
@@ -61,7 +61,7 @@ export default function NotFound() {
             onClick={() => window.history.back()}
             className="inline-flex items-center gap-2 rounded-lg border border-neutral-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-neutral-800"
           >
-            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            <ArrowLeft aria-hidden="true" className="size-4" />
             Go Back
           </button>
         </div>

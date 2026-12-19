@@ -69,7 +69,7 @@ export function RootLayout() {
             <IconTooltip label="Toggle Navigation">
               <SidebarTrigger
                 aria-label="Toggle navigation"
-                className="h-10 w-10 text-white hover:bg-neutral-800"
+                className="size-10 text-white hover:bg-neutral-800"
               />
             </IconTooltip>
           </header>

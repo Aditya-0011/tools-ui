@@ -418,7 +418,7 @@ function Workspace({ userId }: { userId: number }) {
         : "";
 
   return (
-    <div className="flex min-w-0 flex-col md:h-[calc(100svh-6rem)] md:min-h-[32rem]">
+    <div className="flex min-w-0 flex-col md:h-[calc(100svh-6rem)] md:min-h-128">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
         <h1 className="text-2xl font-semibold sm:text-3xl">Stencil</h1>
         <div className="flex items-center gap-1.5">

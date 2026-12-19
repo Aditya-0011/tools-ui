@@ -15,9 +15,9 @@ export function Error({ content, onRetry }: ErrorProps) {
     >
       <div
         aria-hidden="true"
-        className="flex h-20 w-20 items-center justify-center rounded-full bg-red-500/10 shadow-[0_0_30px_-10px_rgba(239,68,68,0.3)] ring-1 ring-red-500/20"
+        className="flex size-20 items-center justify-center rounded-full bg-red-500/10 shadow-[0_0_30px_-10px_rgba(239,68,68,0.3)] ring-1 ring-red-500/20"
       >
-        <AlertTriangle className="h-10 w-10 text-red-500" />
+        <AlertTriangle className="size-10 text-red-500" />
       </div>
 
       <div className="space-y-2 text-center">

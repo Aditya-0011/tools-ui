@@ -335,7 +335,7 @@ export function PublishedSheet() {
             <div
               role="status"
               aria-label="Loading published notes"
-              className="flex flex-col gap-4 px-4 py-4"
+              className="flex flex-col gap-4 p-4"
             >
               {["w-2/3", "w-1/2", "w-3/5"].map((width) => (
                 <div key={width} className="flex flex-col gap-2">
@@ -347,10 +347,7 @@ export function PublishedSheet() {
               ))}
             </div>
           ) : publishing.isError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-2 px-4 py-4"
-            >
+            <div role="alert" className="flex flex-col items-start gap-2 p-4">
               <p className="text-sm text-red-300">
                 Couldn&apos;t load your published notes.
               </p>
@@ -366,7 +363,7 @@ export function PublishedSheet() {
               </Button>
             </div>
           ) : count === 0 ? (
-            <p className="text-muted-foreground px-4 py-4 text-sm text-pretty">
+            <p className="text-muted-foreground p-4 text-sm text-pretty">
               No published notes yet. Open a note and choose Publish from its ⋯
               menu.
             </p>

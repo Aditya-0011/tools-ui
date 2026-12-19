@@ -26,7 +26,7 @@ export function ToolAccessDenied({ title }: { title?: string }) {
         <h1 className="text-xl font-semibold text-balance">
           {title ? `${title} isn’t available` : "No tools yet"}
         </h1>
-        <p className="text-muted-foreground text-sm text-pretty break-words">
+        <p className="text-muted-foreground text-sm text-pretty wrap-break-word">
           {email ? `${email} doesn’t` : "Your account doesn’t"} have access to{" "}
           {subject} right now. Ask an admin to enable it for you in Console.
         </p>
