@@ -24,7 +24,8 @@ export default function NotFound() {
     );
   }
 
-  const content = isNotFoundError(error) ? error?.message : data;
+  const hasQuote = isNotFoundError(error) || error?.status === 429;
+  const content = hasQuote ? error?.message : data;
 
   if (!content) {
     return (
