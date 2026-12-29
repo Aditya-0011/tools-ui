@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { useNotesList } from "@/api/folio";
+import { useUnlockedSessionCheck } from "@/api/vault";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFolio } from "@/hooks/use-folio";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -58,6 +59,7 @@ export default function Folio() {
   const { identity } = useAuth();
   const userId = identity?.user_id ?? 0;
   const { data, isPending, error, refetch } = useNotesList(userId);
+  useUnlockedSessionCheck(userId);
 
   useEffect(() => {
     if (!data || userId === 0) return;

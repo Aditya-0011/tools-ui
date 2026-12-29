@@ -9,6 +9,7 @@ import {
 import { apiFetch, type RequestMeta } from "@/api/handler";
 import { folioListKey, noteContentKey, type LoadedNote } from "@/api/folio";
 import { queryClient as appQueryClient } from "@/api/query-client";
+import { recheckSession, type Identity } from "@/lib/auth";
 import { FetchError } from "@/lib/errors";
 import { dropCachedBody, dropDraft } from "@/lib/folio/cache";
 import {
@@ -123,6 +124,26 @@ export async function withLatestVault<T>(
     if (!latest || latest.version === vault.version) throw error;
     return { result: await attempt(latest), vault: latest };
   }
+}
+
+export function useUnlockedSessionCheck(userId: number) {
+  const session = useSyncExternalStore(
+    vaultSessionStore.subscribe,
+    vaultSessionStore.getSnapshot,
+  );
+  useQuery<number, FetchError>({
+    queryKey: ["folio", "session-check", userId],
+    queryFn: async ({ signal }) => {
+      const identity = await apiFetch<Identity>("auth", "/session", { signal });
+      if (identity.user_id !== userId) void recheckSession();
+      return identity.user_id;
+    },
+    enabled: session?.userId === userId,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: "always",
+    meta: SILENT,
+  });
 }
 
 export type VaultStatus = "loading" | "error" | "none" | "locked" | "unlocked";
