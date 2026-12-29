@@ -19,7 +19,7 @@ export default function NotFound() {
   if (isLoading) {
     return (
       <div className="flex h-screen w-full items-center justify-center text-center">
-        <Loading content="custom slur" />
+        <Loading content="custom quote" />
       </div>
     );
   }
@@ -29,7 +29,7 @@ export default function NotFound() {
   if (!content) {
     return (
       <div className="flex h-screen w-full items-center justify-center text-center">
-        <Error content="custom slur" />
+        <Error content="custom quote" />
       </div>
     );
   }
