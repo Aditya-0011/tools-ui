@@ -23,10 +23,10 @@ import {
 
 export function Navigation() {
   const pathname = useLocation({ select: (location) => location.pathname });
-  const { identity } = useAuth();
+  const { identity, access } = useAuth();
   const { setOpenMobile } = useSidebar();
   const { logout, isPending } = useLogout();
-  const items = toolsFor(identity);
+  const items = toolsFor({ identity, access });
 
   return (
     <Sidebar

@@ -25,10 +25,13 @@ export type FolioContextValue = {
   notesById: Map<number, NoteSummary>;
   selectedNoteId: number | null;
   selectedFolder: string;
+  history: boolean;
+  versionId: number | undefined;
   expanded: ReadonlySet<string>;
   dialog: FolioDialog | null;
   openNote: (id: number) => void;
   openFolder: (folder: string) => void;
+  openHistory: (id: number) => void;
   setExpanded: (folder: string, open: boolean) => void;
   openDialog: (dialog: FolioDialog) => void;
   closeDialog: () => void;

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppCollateRouteImport } from './routes/_app/collate'
 import { Route as AppFolioRouteImport } from './routes/_app/folio'
 import { Route as AppStencilRouteImport } from './routes/_app/stencil'
 
@@ -21,6 +22,11 @@ const AppRoute = AppRouteImport.update({
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCollateRoute = AppCollateRouteImport.update({
+  id: '/collate',
+  path: '/collate',
   getParentRoute: () => AppRoute,
 } as any)
 const AppFolioRoute = AppFolioRouteImport.update({
@@ -36,10 +42,12 @@ const AppStencilRoute = AppStencilRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/collate': typeof AppCollateRoute
   '/folio': typeof AppFolioRoute
   '/stencil': typeof AppStencilRoute
 }
 export interface FileRoutesByTo {
+  '/collate': typeof AppCollateRoute
   '/folio': typeof AppFolioRoute
   '/stencil': typeof AppStencilRoute
   '/': typeof AppIndexRoute
@@ -47,16 +55,23 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/_app/collate': typeof AppCollateRoute
   '/_app/folio': typeof AppFolioRoute
   '/_app/stencil': typeof AppStencilRoute
   '/_app/': typeof AppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/folio' | '/stencil'
+  fullPaths: '/' | '/collate' | '/folio' | '/stencil'
   fileRoutesByTo: FileRoutesByTo
-  to: '/folio' | '/stencil' | '/'
-  id: '__root__' | '/_app' | '/_app/folio' | '/_app/stencil' | '/_app/'
+  to: '/collate' | '/folio' | '/stencil' | '/'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/_app/collate'
+    | '/_app/folio'
+    | '/_app/stencil'
+    | '/_app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -79,6 +94,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/collate': {
+      id: '/_app/collate'
+      path: '/collate'
+      fullPath: '/collate'
+      preLoaderRoute: typeof AppCollateRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/folio': {
       id: '/_app/folio'
       path: '/folio'
@@ -97,12 +119,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppCollateRoute: typeof AppCollateRoute
   AppFolioRoute: typeof AppFolioRoute
   AppStencilRoute: typeof AppStencilRoute
   AppIndexRoute: typeof AppIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppCollateRoute: AppCollateRoute,
   AppFolioRoute: AppFolioRoute,
   AppStencilRoute: AppStencilRoute,
   AppIndexRoute: AppIndexRoute,

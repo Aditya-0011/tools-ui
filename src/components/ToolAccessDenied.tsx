@@ -6,10 +6,9 @@ import { CONSOLE_HOME_URL } from "@/lib/env";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
-export function ToolAccessDenied({ title }: { title?: string }) {
+export function ToolAccessDenied({ title }: { title: string }) {
   const { identity } = useAuth();
   const email = identity?.email ?? null;
-  const subject = title ?? "any tools";
 
   return (
     <div
@@ -24,11 +23,11 @@ export function ToolAccessDenied({ title }: { title?: string }) {
       </div>
       <div className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold text-balance">
-          {title ? `${title} isn’t available` : "No tools yet"}
+          {title} isn’t available
         </h1>
         <p className="text-muted-foreground text-sm text-pretty wrap-break-word">
           {email ? `${email} doesn’t` : "Your account doesn’t"} have access to{" "}
-          {subject} right now. Ask an admin to enable it for you in Console.
+          {title} right now. Ask an admin to enable it for you in Console.
         </p>
       </div>
       {CONSOLE_HOME_URL && (

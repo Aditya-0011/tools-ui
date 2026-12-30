@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useState,
   useSyncExternalStore,
@@ -92,6 +94,8 @@ import {
 } from "@/components/folio/NoteEditor";
 import { BackButton, PaneBar } from "@/components/folio/PaneBar";
 import { PublishedStatus, UnpublishDialog } from "@/components/folio/Published";
+
+const NoteHistory = lazy(() => import("@/components/folio/NoteHistory"));
 
 const TIME = { hour: "2-digit", minute: "2-digit" } as const;
 
@@ -222,7 +226,7 @@ function LockedNote({
 
 export function NoteView({ note }: { note: NoteSummary }) {
   const queryClient = useQueryClient();
-  const { userId, openDialog } = useFolio();
+  const { userId, history, versionId, openDialog, openHistory } = useFolio();
   const content = useNoteContent(userId, note);
   const vault = useVault(userId);
   const editor = useNoteEditor({
@@ -395,6 +399,20 @@ export function NoteView({ note }: { note: NoteSummary }) {
     </span>
   );
 
+  if (history && !note.encrypted && !showsEditor && mode !== "acquiring") {
+    return (
+      <Suspense
+        fallback={
+          <div className="p-4">
+            <MarkdownSkeleton />
+          </div>
+        }
+      >
+        <NoteHistory userId={userId} note={note} versionId={versionId} />
+      </Suspense>
+    );
+  }
+
   return (
     <article
       className="flex min-h-0 flex-1 flex-col"
@@ -502,6 +520,18 @@ export function NoteView({ note }: { note: NoteSummary }) {
                     <FilePen aria-hidden="true" />
                     Rename or Move
                   </DropdownMenuItem>
+                  {!note.encrypted && (
+                    <DropdownMenuItem
+                      className="rounded-md"
+                      disabled={
+                        showsEditor || mode === "acquiring" || editor.converting
+                      }
+                      onClick={() => openHistory(note.id)}
+                    >
+                      <History aria-hidden="true" />
+                      History
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuGroup>
                 {publishing.available && (
                   <>

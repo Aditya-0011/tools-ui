@@ -68,6 +68,42 @@ export type PublishNoteResponse = z.infer<typeof PublishNoteResponseSchema>;
 
 export type PublishNoteRequest = { id: number };
 
+export const SearchNotesResponseSchema = z.object({
+  matches: z
+    .array(
+      z.object({ note: NoteSummarySchema, snippet: z.string().default("") }),
+    )
+    .default([]),
+});
+export type NoteMatch = z.infer<
+  typeof SearchNotesResponseSchema
+>["matches"][number];
+
+export const NoteVersionSchema = z.object({
+  id: z.number(),
+  version: z.number().default(0),
+  size: z.number().default(0),
+  source: z.string().default(""),
+  restore: z.boolean().default(false),
+  created_at: z.string().optional(),
+});
+export type NoteVersion = z.infer<typeof NoteVersionSchema>;
+
+export const ListNoteVersionsResponseSchema = z.object({
+  versions: z.array(NoteVersionSchema).default([]),
+});
+
+export const GetNoteVersionResponseSchema = z.object({
+  content: z.string().default(""),
+});
+
+export type RestoreVersionRequest = {
+  id: number;
+  version_id: number;
+  version: number;
+  content: string;
+};
+
 export const NoteLockSchema = z.object({
   editor_id: z.string().default(""),
   editor_label: z.string().default(""),

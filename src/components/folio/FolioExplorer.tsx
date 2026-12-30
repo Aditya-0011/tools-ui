@@ -5,10 +5,13 @@ import {
   Ellipsis,
   FilePlus,
   Globe,
+  LoaderCircle,
   Search,
   Upload,
 } from "lucide-react";
 
+import { useNoteSearch } from "@/api/folio";
+import { useContentQuery } from "@/hooks/use-content-query";
 import { useCurrentFolder, useFolio } from "@/hooks/use-folio";
 import { usePublishing } from "@/hooks/use-publishing";
 import { formatCount } from "@/lib/folio/paths";
@@ -111,11 +114,13 @@ function ExplorerMenu() {
 }
 
 export function FolioExplorer() {
-  const { list, openDialog } = useFolio();
+  const { userId, list, openDialog } = useFolio();
   const folder = useCurrentFolder();
   const [search, setSearch] = useState("");
   const query = useDeferredValue(search);
   const searching = query.trim() !== "";
+  const { contentQuery, searchNow } = useContentQuery(search);
+  const content = useNoteSearch(userId, contentQuery);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -147,14 +152,26 @@ export function FolioExplorer() {
         <input
           type="search"
           name="search"
-          aria-label="Search note titles"
-          placeholder="Search titles…"
+          aria-label="Search notes"
+          placeholder="Search notes…"
           autoComplete="off"
           spellCheck={false}
           value={search}
+          maxLength={200}
           onChange={(event) => setSearch(event.target.value)}
-          className="placeholder:text-muted-foreground h-10 w-full bg-transparent pr-4 pl-10 text-sm text-neutral-100 outline-none [&::-webkit-search-cancel-button]:hidden"
+          onKeyDown={(event) => {
+            if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+            searchNow();
+            if (content.isError) void content.refetch();
+          }}
+          className="placeholder:text-muted-foreground h-10 w-full bg-transparent px-10 text-sm text-neutral-100 outline-none [&::-webkit-search-cancel-button]:hidden"
         />
+        {content.isFetching && (
+          <LoaderCircle
+            aria-hidden="true"
+            className="absolute top-3 right-4 size-4 animate-spin text-violet-400 motion-reduce:animate-none"
+          />
+        )}
       </div>
       <div className="min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent overflow-y-auto overscroll-contain p-2">
         {list.notes.length === 0 ? (
@@ -162,7 +179,11 @@ export function FolioExplorer() {
             No notes yet. Create one or import .md files.
           </p>
         ) : searching ? (
-          <SearchResults query={query} />
+          <SearchResults
+            query={query}
+            contentQuery={contentQuery}
+            content={content}
+          />
         ) : (
           <FolderTree />
         )}

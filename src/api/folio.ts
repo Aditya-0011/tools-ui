@@ -1,9 +1,11 @@
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { apiFetch, type RequestMeta } from "@/api/handler";
 import { FetchError } from "@/lib/errors";
@@ -13,24 +15,31 @@ import {
   readCachedBody,
   writeCachedBody,
 } from "@/lib/folio/cache";
+import { getEditorId } from "@/lib/folio/editor";
 import { isWithin, rebaseFolder } from "@/lib/folio/paths";
 import {
+  GetNoteVersionResponseSchema,
   ListNotesResponseSchema,
+  ListNoteVersionsResponseSchema,
   ListPublishedResponseSchema,
   NoteSchema,
   NoteSummarySchema,
   PublishNoteResponseSchema,
+  SearchNotesResponseSchema,
   type CreateNoteRequest,
   type DeleteFolderRequest,
   type DeleteNoteRequest,
   type MoveFolderRequest,
   type NoteLock,
+  type NoteMatch,
   type NoteSummary,
   type NotesList,
+  type NoteVersion,
   type PublishedList,
   type PublishNoteRequest,
   type PublishNoteResponse,
   type RenameNoteRequest,
+  type RestoreVersionRequest,
   type SimpleResponse,
 } from "@/lib/folio/types";
 
@@ -270,6 +279,123 @@ export function loadContent(
 }
 
 const SILENT: RequestMeta = { silent: true };
+
+async function searchNotes(
+  queryClient: QueryClient,
+  userId: number,
+  query: string,
+  signal: AbortSignal,
+): Promise<NoteMatch[]> {
+  const raw = await apiFetch<unknown>("tools", "/folio/search", {
+    method: "QUERY",
+    body: { query },
+    signal,
+  });
+  const { matches } = SearchNotesResponseSchema.parse(raw ?? {});
+  const known = new Map(
+    queryClient
+      .getQueryData<NotesList>(folioListKey(userId))
+      ?.notes.map((note) => [note.id, note.version]),
+  );
+  for (const { note } of matches) {
+    if (known.get(note.id) !== note.version) {
+      upsertSummary(queryClient, userId, note);
+    }
+  }
+  return matches;
+}
+
+export function useNoteSearch(userId: number, query: string) {
+  return useQuery<NoteMatch[], FetchError>({
+    queryKey: ["folio", "search", userId, query],
+    queryFn: ({ signal, client }) => searchNotes(client, userId, query, signal),
+    enabled: query !== "",
+    placeholderData: query ? keepPreviousData : undefined,
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
+    meta: SILENT,
+  });
+}
+
+const versionsKey = (userId: number, noteId: number) => [
+  "folio",
+  "versions",
+  userId,
+  noteId,
+];
+
+export type NoteHistoryData = {
+  versions: NoteVersion[];
+  current: LoadedNote;
+};
+
+export function useNoteVersions(userId: number, noteId: number) {
+  return useQuery<NoteHistoryData, FetchError>({
+    queryKey: versionsKey(userId, noteId),
+    queryFn: async ({ signal, client }) => {
+      const [current, raw] = await Promise.all([
+        fetchNote(client, userId, noteId, signal),
+        apiFetch<unknown>("tools", "/folio/versions", {
+          method: "QUERY",
+          body: { id: noteId },
+          signal,
+        }),
+      ]);
+      const { versions } = ListNoteVersionsResponseSchema.parse(raw ?? {});
+      return { versions, current };
+    },
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    meta: SILENT,
+  });
+}
+
+export function useVersionContent(
+  userId: number,
+  noteId: number,
+  versionId: number | undefined,
+) {
+  return useQuery<string, FetchError>({
+    queryKey: ["folio", "version", userId, noteId, versionId ?? 0],
+    queryFn: async ({ signal }) => {
+      const raw = await apiFetch<unknown>("tools", "/folio/version", {
+        method: "QUERY",
+        body: { id: noteId, version_id: versionId },
+        signal,
+      });
+      return GetNoteVersionResponseSchema.parse(raw ?? {}).content;
+    },
+    enabled: versionId !== undefined,
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    meta: SILENT,
+  });
+}
+
+export function useRestoreVersion(userId: number) {
+  const queryClient = useQueryClient();
+  return useMutation<NoteSummary, FetchError, RestoreVersionRequest>({
+    mutationFn: async ({ id, version_id, version }) => {
+      const raw = await apiFetch<unknown>("tools", "/folio/version/restore", {
+        method: "POST",
+        body: { id, version_id, version, editor_id: getEditorId() },
+      });
+      return NoteSummarySchema.parse(raw);
+    },
+    onSuccess: (summary, { content }) => {
+      cacheContent(queryClient, userId, {
+        id: summary.id,
+        version: summary.version,
+        content,
+      });
+      upsertSummary(queryClient, userId, summary);
+      toast.success("Version restored. The text it replaced is in History.");
+    },
+    onError: (_error, { id }) =>
+      queryClient.invalidateQueries({ queryKey: versionsKey(userId, id) }),
+  });
+}
 
 export function useCreateNote(userId: number, options?: { silent?: boolean }) {
   const queryClient = useQueryClient();

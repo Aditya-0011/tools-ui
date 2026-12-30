@@ -18,13 +18,28 @@ const SECTIONS: { title: string; items: string[] }[] = [
     ],
   },
   {
+    title: "Search",
+    items: [
+      "Titles match as you type. After 3 letters, or when you press Enter, Folio also searches inside your notes.",
+      "Every word has to occur, and word forms count: renew also finds renewal.",
+    ],
+  },
+  {
+    title: "AI assistants",
+    items: [
+      "Write a note called Start Here to tell connected assistants what they should know. They read it first and can't change it. If a connection is limited to some folders, put one in each of those folders.",
+      "Before an assistant changes a note, Folio keeps the old text. Choose History from the note's ⋯ menu to see what changed and restore a version.",
+      "Versions are kept for 30 days, up to 20 per note. Your own edits aren't recorded, and encrypted notes have no history.",
+    ],
+  },
+  {
     title: "Encrypted notes",
     items: [
       "Choose Encrypt This Note from a note's ⋯ menu. Its content is encrypted in this browser before it is saved, so the server only stores ciphertext. Titles and folders stay readable.",
       "One encryption password unlocks every encrypted note. Notes lock again when you select Lock Now, close the tab, or after 15 minutes without activity.",
       "Your recovery key is shown once at setup. It can set a new password if you forget the old one.",
       "Forget both the password and the recovery key and your encrypted notes are gone for good. Nobody, not even an admin, can open them.",
-      "Search only matches titles, so it works the same for encrypted notes.",
+      "Encrypted notes are found by title only, because the server can't read them.",
     ],
   },
   {
@@ -55,7 +70,7 @@ export function FolioHelp() {
         <SheetHeader className="border-b border-white/10 px-4 py-3">
           <SheetTitle>Folio help</SheetTitle>
           <SheetDescription className="text-xs">
-            Editing, drafts, encrypted and published notes.
+            Editing, search, AI assistants, encrypted and published notes.
           </SheetDescription>
         </SheetHeader>
         <div className="flex min-h-0 flex-1 scrollbar-thin scrollbar-thumb-neutral-800 scrollbar-track-transparent flex-col gap-6 overflow-y-auto p-4">

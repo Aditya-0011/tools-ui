@@ -27,6 +27,7 @@ export default defineConfig(({ command, mode }) => {
         "@": path.resolve(import.meta.dirname, "./src"),
       },
     },
+    worker: { format: "es" },
     build: {
       rolldownOptions: {
         output: {

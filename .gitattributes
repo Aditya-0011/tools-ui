@@ -17,3 +17,4 @@ bun.lock linguist-generated=true -diff
 *.ico binary
 *.woff binary
 *.woff2 binary
+*.wasm binary

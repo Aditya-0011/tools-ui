@@ -12,7 +12,7 @@ import {
   buildTree,
   folderKey,
 } from "@/lib/folio/paths";
-import { folderSearch, noteSearch } from "@/lib/folio/search";
+import { folderSearch, historySearch, noteSearch } from "@/lib/folio/search";
 import type { NotesList } from "@/lib/folio/types";
 
 const folioRoute = getRouteApi("/_app/folio");
@@ -67,6 +67,8 @@ export function FolioProvider({
     notesById,
     selectedNoteId,
     selectedFolder,
+    history: search.history === true,
+    versionId: search.version,
     expanded: expandedState,
     dialog,
     openNote: (id) => {
@@ -74,6 +76,9 @@ export function FolioProvider({
     },
     openFolder: (folder) => {
       void navigate({ to: "/folio", search: folderSearch(folder) });
+    },
+    openHistory: (id) => {
+      void navigate({ to: "/folio", search: historySearch(id) });
     },
     setExpanded: (folder, open) => {
       const key = folderKey(folder);
