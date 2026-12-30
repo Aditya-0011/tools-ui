@@ -110,7 +110,7 @@ export default function Collate() {
             >
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="border-input rounded-md border px-1 py-2">
+            <SelectContent className="border-input w-auto max-w-(--available-width) min-w-(--anchor-width) rounded-md border px-1 py-2">
               <SelectGroup>
                 {ENGINES.map((choice) => (
                   <SelectItem
