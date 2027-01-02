@@ -1,13 +1,6 @@
 * text=auto eol=lf
 
-*.ts text
-*.tsx text
-*.css text
-*.html text
-*.json text
-*.md text
-
-bun.lock linguist-generated=true -diff
+bun.lock linguist-generated=true
 
 *.png binary
 *.jpg binary
@@ -15,6 +8,8 @@ bun.lock linguist-generated=true -diff
 *.gif binary
 *.webp binary
 *.ico binary
+*.pdf binary
+*.ttf binary
 *.woff binary
 *.woff2 binary
 *.wasm binary
